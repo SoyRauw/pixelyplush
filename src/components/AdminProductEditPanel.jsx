@@ -9,6 +9,10 @@ function AdminProductEditPanel({
   setPendingFiles,
   deletedImages,
   setDeletedImages,
+  model3dFile,
+  setModel3dFile,
+  model3dDeleted,
+  setModel3dDeleted,
   onSave,
   onCancel,
   loading,
@@ -17,13 +21,19 @@ function AdminProductEditPanel({
   formSuccess
 }) {
   const fileInputRef = useRef(null);
+  const model3dInputRef = useRef(null);
   const [previewUrls, setPreviewUrls] = useState([]);
   const [displayIndex, setDisplayIndex] = useState(0);
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
 
+  const MAX_MODEL_3D_SIZE_MB = 30;
+  const MAX_MODEL_3D_SIZE_BYTES = MAX_MODEL_3D_SIZE_MB * 1024 * 1024;
+
   const existingImages = form.images || [];
   const [imageLoaded, setImageLoaded] = useState(false);
+
+  const hasModel3d = !model3dDeleted && (model3dFile || plushie?.model_3d_url);
 
   const imageItems = useMemo(() => {
     const items = [];
@@ -61,6 +71,31 @@ function AdminProductEditPanel({
       setPendingFiles((prev) => [...prev, ...validFiles]);
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleModel3dChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > MAX_MODEL_3D_SIZE_BYTES) {
+      alert(`El modelo 3D no puede pesar más de ${MAX_MODEL_3D_SIZE_MB}MB.`);
+      if (model3dInputRef.current) model3dInputRef.current.value = '';
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith('.glb')) {
+      alert('El modelo 3D debe estar en formato .glb');
+      if (model3dInputRef.current) model3dInputRef.current.value = '';
+      return;
+    }
+    setModel3dFile(file);
+    setModel3dDeleted(false);
+    if (model3dInputRef.current) model3dInputRef.current.value = '';
+  };
+
+  const handleRemoveModel3d = () => {
+    if (model3dFile) {
+      setModel3dFile(null);
+    }
+    setModel3dDeleted(true);
   };
 
   const handleRemoveImage = (index) => {
@@ -306,6 +341,41 @@ function AdminProductEditPanel({
                 ))}
               </div>
             )}
+          </div>
+
+          <div className="admin-form-group">
+            <label>Modelo 3D (opcional) — {MAX_MODEL_3D_SIZE_MB}MB máx, formato .glb</label>
+            {hasModel3d ? (
+              <div className="admin-model3d-info">
+                <span className="admin-model3d-name">
+                  🧊 {model3dFile ? model3dFile.name : 'Modelo 3D cargado'}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={handleRemoveModel3d}
+                  style={{ borderColor: 'rgba(255, 107, 107, 0.6)', color: '#ff6b6b' }}
+                >
+                  Eliminar modelo
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => model3dInputRef.current?.click()}
+                style={{ width: '100%' }}
+              >
+                🧊 Subir modelo 3D (.glb)
+              </button>
+            )}
+            <input
+              type="file"
+              accept=".glb,model/gltf-binary"
+              onChange={handleModel3dChange}
+              ref={model3dInputRef}
+              style={{ display: 'none' }}
+            />
           </div>
 
           {formError && <p className="admin-error">{formError}</p>}

@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { getAllImages } from '../lib/images';
+import Model3DViewer from './Model3DViewer';
 
 function ProductDetail({ plushie, onClose }) {
   const { addToCart } = useCart();
   const [currentIndex, setCurrentIndex] = useState(plushie.main_image_index ?? 0);
+  const [show3d, setShow3d] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
 
   const images = getAllImages(plushie);
   const displayImage = images[currentIndex] || images[0] || '';
-  const [imageLoaded, setImageLoaded] = useState(false);
+  const hasModel3d = !!plushie.model_3d_url;
 
   useEffect(() => {
     setImageLoaded(false);
-  }, [displayImage]);
+    setShow3d(false);
+  }, [displayImage, plushie.id]);
 
   // Extraer tamaño del nombre si existe (ej: "Pikachu 25cm" -> "25CM")
   const sizeMatch = plushie.name?.match(/(\d+)\s?(cm|CM|Cm)/);
@@ -34,12 +38,25 @@ function ProductDetail({ plushie, onClose }) {
     setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
+  const toggle3d = (e) => {
+    e.stopPropagation();
+    setShow3d((prev) => !prev);
+  };
+
   return (
     <>
       <button className="detail-close-btn" onClick={onClose}>✕</button>
       <div className="detail-inner">
         <div className="detail-image-block product-gallery-block">
-          {displayImage ? (
+          {show3d && hasModel3d ? (
+            <div className="model3d-viewer-wrapper">
+              <Model3DViewer
+                src={plushie.model_3d_url}
+                alt={`Modelo 3D de ${plushie.name}`}
+                className="product-model-viewer"
+              />
+            </div>
+          ) : displayImage ? (
             <>
               <img
                 src={displayImage}
@@ -81,6 +98,15 @@ function ProductDetail({ plushie, onClose }) {
             <div className="detail-size">TAMAÑO: {sizeText}</div>
           )}
           <div className="detail-price">PRECIO: {plushie.price_text}</div>
+          {hasModel3d && (
+            <button
+              type="button"
+              className="btn btn-outline model3d-toggle-btn"
+              onClick={toggle3d}
+            >
+              {show3d ? '🖼️ Ver fotos' : '🧊 Ver en 3D'}
+            </button>
+          )}
           <button
             className="btn"
             onClick={handleAddToCart}

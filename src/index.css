@@ -1871,3 +1871,78 @@ footer {
         height: 50px;
     }
 }
+
+/* --- 3D MODEL STYLES --- */
+.model3d-viewer-wrapper {
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #1e1233 0%, #24163d 50%, #1a0f2e 100%);
+}
+
+.product-model-viewer {
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+}
+
+.model3d-toggle-btn {
+    align-self: stretch;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.model-ar-button {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--soft-lila);
+    color: var(--bg-deep-purple);
+    border: none;
+    border-radius: 50px;
+    padding: 10px 24px;
+    font-weight: 700;
+    cursor: pointer;
+    z-index: 10;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+.model3d-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(104, 63, 181, 0.9);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 12px;
+    z-index: 2;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.admin-model3d-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 12px 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    flex-wrap: wrap;
+}
+
+.admin-model3d-name {
+    color: white;
+    font-size: 0.9rem;
+    word-break: break-all;
+}
+
+@media (min-width: 769px) {
+    .model-ar-button {
+        display: none;
+    }
+}

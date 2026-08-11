@@ -27,6 +27,9 @@ function ProductCard({ image, alt, name, price, stock, buttonText = "Comprar", d
       onClick={handleCardClick}
     >
       <img src={displayImage} alt={alt} className="product-image" />
+      {item?.model_3d_url && (
+        <div className="model3d-badge" title="Disponible en 3D">🧊 3D</div>
+      )}
       <div className="card-body">
         <h3>{name}</h3>
         <div className="price">{price}</div>

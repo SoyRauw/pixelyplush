@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import AdminProductEditPanel from '../components/AdminProductEditPanel';
 import { getMainImage, getAllImages, getFileNameFromUrl, validateImageFiles, compressImage } from '../lib/images';
 
+const MAX_MODEL_3D_SIZE_MB = 30;
+const MAX_MODEL_3D_SIZE_BYTES = MAX_MODEL_3D_SIZE_MB * 1024 * 1024;
+
 function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [username, setUsername] = useState('');
@@ -15,6 +18,8 @@ function AdminPage() {
   const [form, setForm] = useState({ name: '', price: '', stock: '', description: '', images: [], mainImageIndex: 0 });
   const [pendingFiles, setPendingFiles] = useState([]);
   const [deletedImages, setDeletedImages] = useState([]);
+  const [model3dFile, setModel3dFile] = useState(null);
+  const [model3dDeleted, setModel3dDeleted] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -116,6 +121,11 @@ function AdminPage() {
       return;
     }
 
+    if (model3dFile && model3dFile.size > MAX_MODEL_3D_SIZE_BYTES) {
+      setFormError(`El modelo 3D no puede pesar más de ${MAX_MODEL_3D_SIZE_MB}MB.`);
+      return;
+    }
+
     const { validFiles, errors } = validateImageFiles(pendingFiles);
     if (errors.length > 0) {
       setFormError(errors.join('. '));
@@ -128,6 +138,31 @@ function AdminPage() {
 
     try {
       let newImageUrls = [];
+      let model3dUrl = null;
+
+      // 0. Upload 3D model if a new one was selected
+      if (model3dFile) {
+        const timestamp = Date.now();
+        const fileExt = model3dFile.name.split('.').pop();
+        const safeName = name.replace(/[^a-zA-Z0-9]/g, '_');
+        const modelFileName = `${timestamp}_3d_${safeName}.${fileExt}`;
+
+        const { error: modelUploadError } = await supabase.storage
+          .from('models3d')
+          .upload(modelFileName, model3dFile, {
+            cacheControl: '3600',
+            upsert: false,
+            contentType: 'model/gltf-binary'
+          });
+
+        if (modelUploadError) throw modelUploadError;
+
+        const { data: modelPublicUrlData } = supabase.storage
+          .from('models3d')
+          .getPublicUrl(modelFileName);
+
+        model3dUrl = modelPublicUrlData.publicUrl;
+      }
 
       // 1. Compress and upload new images to Supabase Storage
       if (validFiles.length > 0) {
@@ -164,11 +199,19 @@ function AdminPage() {
         }
       }
 
-      // 3. Build final images array
+      // 3. Delete removed 3D model from storage
+      if (model3dDeleted && selectedAdminPlushie?.model_3d_url) {
+        const modelFileName = getFileNameFromUrl(selectedAdminPlushie.model_3d_url);
+        if (modelFileName) {
+          await supabase.storage.from('models3d').remove([modelFileName]);
+        }
+      }
+
+      // 4. Build final images array
       const finalImages = [...images.filter((url) => !deletedImages.includes(url)), ...newImageUrls];
       const safeMainIndex = Math.max(0, Math.min(mainImageIndex, finalImages.length - 1));
 
-      // 4. Insert or update database
+      // 5. Insert or update database
       const plushieData = {
         name,
         price: numericPrice,
@@ -178,6 +221,12 @@ function AdminPage() {
         images: finalImages,
         main_image_index: safeMainIndex
       };
+
+      if (model3dUrl) {
+        plushieData.model_3d_url = model3dUrl;
+      } else if (model3dDeleted) {
+        plushieData.model_3d_url = null;
+      }
 
       if (editingId) {
         const { error: dbError } = await supabase
@@ -201,6 +250,8 @@ function AdminPage() {
       setForm({ name: '', price: '', stock: '', description: '', images: [], mainImageIndex: 0 });
       setPendingFiles([]);
       setDeletedImages([]);
+      setModel3dFile(null);
+      setModel3dDeleted(false);
       setEditingId(null);
       setSelectedAdminPlushie(null);
       setPanelVisible(false);
@@ -226,6 +277,8 @@ function AdminPage() {
     });
     setPendingFiles([]);
     setDeletedImages([]);
+    setModel3dFile(null);
+    setModel3dDeleted(false);
     setFormError('');
     setFormSuccess('');
     setPanelVisible(true);
@@ -237,6 +290,8 @@ function AdminPage() {
     setForm({ name: '', price: '', stock: '', description: '', images: [], mainImageIndex: 0 });
     setPendingFiles([]);
     setDeletedImages([]);
+    setModel3dFile(null);
+    setModel3dDeleted(false);
     setFormError('');
     setFormSuccess('');
     setPanelVisible(true);
@@ -248,6 +303,8 @@ function AdminPage() {
     setForm({ name: '', price: '', stock: '', description: '', images: [], mainImageIndex: 0 });
     setPendingFiles([]);
     setDeletedImages([]);
+    setModel3dFile(null);
+    setModel3dDeleted(false);
     setFormError('');
     setFormSuccess('');
     setPanelVisible(false);
@@ -259,6 +316,12 @@ function AdminPage() {
       const fileName = getFileNameFromUrl(imageUrl);
       if (fileName) {
         await supabase.storage.from('products').remove([fileName]);
+      }
+    }
+    if (plushie.model_3d_url) {
+      const modelFileName = getFileNameFromUrl(plushie.model_3d_url);
+      if (modelFileName) {
+        await supabase.storage.from('models3d').remove([modelFileName]);
       }
     }
   };
@@ -276,6 +339,8 @@ function AdminPage() {
       setForm({ name: '', price: '', stock: '', description: '', images: [], mainImageIndex: 0 });
       setPendingFiles([]);
       setDeletedImages([]);
+      setModel3dFile(null);
+      setModel3dDeleted(false);
     }
     fetchPlushies();
   };
@@ -309,6 +374,8 @@ function AdminPage() {
       setForm({ name: '', price: '', stock: '', description: '', images: [], mainImageIndex: 0 });
       setPendingFiles([]);
       setDeletedImages([]);
+      setModel3dFile(null);
+      setModel3dDeleted(false);
     }
     setSelectedIds([]);
     fetchPlushies();
@@ -494,6 +561,10 @@ function AdminPage() {
                     setPendingFiles={setPendingFiles}
                     deletedImages={deletedImages}
                     setDeletedImages={setDeletedImages}
+                    model3dFile={model3dFile}
+                    setModel3dFile={setModel3dFile}
+                    model3dDeleted={model3dDeleted}
+                    setModel3dDeleted={setModel3dDeleted}
                     onSave={handleSavePlushie}
                     onCancel={handleCancelEdit}
                     loading={loading}

@@ -5,7 +5,9 @@ const DEFAULT_SETTINGS = {
   store_name: "Pixel & Plush",
   whatsapp: "584120445559",
   instagram: "pixelxplush",
-  address: "URBE, Maracaibo, Venezuela",
+  exchange_rate: null,
+  exchange_rate_manual: false,
+  exchange_rate_updated_at: null,
   shipping: {
     national: {
       label: "RUTA NACIONAL",
@@ -19,14 +21,14 @@ const DEFAULT_SETTINGS = {
   },
   payments: ["Pago Móvil", "Zelle", "Binance", "Efectivo", "Transferencia"],
   seo: {
-    title: "Pixel & Plush | Peluches Pokémon de colección",
-    description: "Peluches Pokémon de colección, modelos 3D/AR y envíos a toda Venezuela.",
+    title: "Pixel & Plush | Peluches, bolsos y coleccionables",
+    description: "Peluches, bolsos y coleccionables para la comunidad geek y otaku. Envíos a toda Venezuela.",
   },
   hero: {
     badge: "NUEVA COLECCIÓN 2026",
     title: "Abraza tu pasión.",
     accent: "Colecciona leyendas.",
-    subtitle: "Peluches Pokémon de colección, 3D/AR y envíos a toda Venezuela.",
+    subtitle: "Peluches, bolsos y coleccionables para la comunidad geek y otaku. Envíos a toda Venezuela.",
   },
 };
 

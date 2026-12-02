@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "../lib/supabase";
 import { useSettings } from "../context/SettingsContext";
 import { buildOrderMessage, buildWhatsAppUrl, formatDate, formatMoney } from "../lib/format";
+import { formatBs, formatRate } from "../lib/rate";
 
 const STATUS_LABELS = {
   pending: "Pendiente",
@@ -126,8 +127,18 @@ export default function OrderConfirmationPage() {
                 )}
                 <div className="arc-summary__total">
                   <span>Total</span>
-                  <strong>{formatMoney(order.total)}</strong>
+                  <strong>
+                    {formatMoney(order.total)}
+                    {order.total_bs ? (
+                      <small>{formatBs(order.total_bs)}</small>
+                    ) : null}
+                  </strong>
                 </div>
+                {order.total_bs && order.exchange_rate ? (
+                  <p className="arc-summary__rate">
+                    Tasa euro aplicada: {formatRate(order.exchange_rate)} Bs/$
+                  </p>
+                ) : null}
               </div>
 
               <div className="arc-btn-row" style={{ justifyContent: "center" }}>

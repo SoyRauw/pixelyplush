@@ -5,6 +5,7 @@ import Model3DViewer from "../components/Model3DViewer";
 import ProductCard from "../components/ProductCard";
 import HpBar from "../components/store/HpBar";
 import PixelIcon from "../components/ui/PixelIcon";
+import BsPrice from "../components/PriceBs";
 import { useCart } from "../context/CartContext";
 import { useSettings } from "../context/SettingsContext";
 import { fetchProductBySlug, fetchRelatedProducts } from "../lib/products";
@@ -13,8 +14,10 @@ import {
   buildWhatsAppUrl,
   formatMoney,
   formatPokedex,
+  formatProductMeta,
   formatSize,
   formatTypes,
+  formatWeight,
 } from "../lib/format";
 
 export default function ProductPage() {
@@ -59,11 +62,20 @@ export default function ProductPage() {
   const image = images[currentIndex] || getMainImage(product);
   const soldOut = Number(product?.stock) <= 0;
   const has3d = Boolean(product?.model_3d_url);
+  const isPlush = product?.category?.kind === "plush";
+  const productTitle = `${product?.name || ""}${
+    isPlush && product?.size_cm ? ` ${product.size_cm}cm` : ""
+  }`;
+  const pageTitle = product?.seo_title || `${productTitle} | Pixel & Plush`;
+  const pageDescription =
+    product?.seo_description ||
+    product?.description ||
+    `Compra ${productTitle} en Pixel & Plush.`;
 
   const whatsappUrl = buildWhatsAppUrl(
     settings.whatsapp,
-    `¡Hola Pixel & Plush! Quiero información sobre ${product?.name || "un peluche"} ${
-      product?.size_cm ? `${product.size_cm}cm` : ""
+    `¡Hola Pixel & Plush! Quiero información sobre ${product?.name || "un producto"} ${
+      product?.category?.kind === "plush" && product?.size_cm ? `${product.size_cm}cm` : ""
     } (${formatMoney(product?.price)}).`
   );
 
@@ -90,8 +102,8 @@ export default function ProductPage() {
         <main className="arc-main arc-container arc-page">
           <div className="arc-empty">
             <div className="arc-empty__icon" aria-hidden="true">▣</div>
-            <h3>Ítem no encontrado</h3>
-            <p>Ese peluche no está disponible o el enlace cambió.</p>
+            <h3>Producto no encontrado</h3>
+            <p>Ese producto no está disponible o el enlace cambió.</p>
             <Link to="/tienda" className="arc-btn arc-btn--sm">
               Volver al catálogo
             </Link>
@@ -104,10 +116,11 @@ export default function ProductPage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: `${product.name}${product.size_cm ? ` ${product.size_cm}cm` : ""}`,
-    description: product.description,
+    name: productTitle,
+    description: pageDescription,
     image: images,
-    sku: product.slug,
+    sku: product.sku || product.slug,
+    category: product.category?.name || "Coleccionables",
     brand: { "@type": "Brand", name: "Pixel & Plush" },
     offers: {
       "@type": "Offer",
@@ -123,26 +136,20 @@ export default function ProductPage() {
   return (
     <div className="arc-app">
       <Helmet>
-        <title>{`${product.name}${product.size_cm ? ` ${product.size_cm}cm` : ""} | Pixel & Plush`}</title>
-        <meta
-          name="description"
-          content={product.description || `Compra ${product.name} en Pixel & Plush.`}
-        />
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDescription} />
         <link
           rel="canonical"
           href={`https://pixelyplush.web.app/producto/${product.slug}`}
         />
         <meta property="og:type" content="product" />
-        <meta property="og:title" content={`${product.name}${product.size_cm ? ` ${product.size_cm}cm` : ""} | Pixel & Plush`} />
-        <meta
-          property="og:description"
-          content={product.description || `Compra ${product.name} en Pixel & Plush.`}
-        />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
         <meta property="og:image" content={image} />
         <meta property="og:url" content={`https://pixelyplush.web.app/producto/${product.slug}`} />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`${product.name} | Pixel & Plush`} />
-        <meta name="twitter:description" content={product.description || `Compra ${product.name} en Pixel & Plush.`} />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={pageDescription} />
         <meta name="twitter:image" content={image} />
       </Helmet>
       <script
@@ -156,6 +163,12 @@ export default function ProductPage() {
             <Link to="/">Inicio</Link>
             <span>/</span>
             <Link to="/tienda">Tienda</Link>
+            {product.category && (
+              <>
+                <span>/</span>
+                <Link to={`/tienda?cat=${product.category.slug}`}>{product.category.name}</Link>
+              </>
+            )}
             <span>/</span>
             <span>{product.name}</span>
           </nav>
@@ -176,7 +189,7 @@ export default function ProductPage() {
                     alt={product.name}
                     className="arc-gallery__image"
                     onError={(event) => {
-                      event.currentTarget.src = "/assets/pikachu.webp";
+                      event.currentTarget.src = "/assets/placeholder.svg";
                     }}
                   />
                 )}
@@ -203,20 +216,28 @@ export default function ProductPage() {
 
             <div className="arc-product-info">
               <div className="arc-product-info__dex">
-                {formatPokedex(product.pokedex_number)} · {formatTypes(product.types)}
+                {isPlush
+                  ? `${formatPokedex(product.pokedex_number)} · ${formatTypes(product.types)}`
+                  : formatProductMeta(product)}
               </div>
               <h1 className="arc-product-info__name">{product.name}</h1>
               <div className="arc-product-info__types">
-                <span className="arc-badge">{formatSize(product.size_cm)}</span>
+                {isPlush && product.size_cm && (
+                  <span className="arc-badge">{formatSize(product.size_cm)}</span>
+                )}
+                {product.category && <span className="arc-badge">{product.category.name}</span>}
                 {has3d && <span className="arc-badge arc-badge--cyan">3D/AR</span>}
                 {product.featured && <span className="arc-badge arc-badge--coin">Destacado</span>}
               </div>
-              <div className="arc-product-info__price">{formatMoney(product.price)}</div>
+              <div className="arc-product-info__price">
+                {formatMoney(product.price)}
+                <BsPrice usd={product.price} />
+              </div>
               <div className="arc-product-info__stock">
                 <HpBar stock={product.stock} />
                 <span className="arc-muted">
                   {soldOut
-                    ? "Agotado por ahora"
+                    ? "Agotado por ahora · escríbenos para avisarte"
                     : Number(product.stock) === 1
                       ? "Última unidad disponible"
                       : `${product.stock} unidades disponibles`}
@@ -224,7 +245,7 @@ export default function ProductPage() {
               </div>
               <p className="arc-product-info__desc">
                 {product.description ||
-                  "Peluche seleccionado por Pixel & Plush. Revisa tamaño, materiales y disponibilidad antes de elegir."}
+                  "Producto seleccionado por Pixel & Plush. Revisa materiales, medidas y disponibilidad antes de elegir."}
               </p>
 
               <div className="arc-product-info__actions">
@@ -236,6 +257,7 @@ export default function ProductPage() {
                       setShow3d((prev) => !prev);
                       setAdded(false);
                     }}
+                    data-sound="open"
                   >
                     {show3d ? "Ver fotos" : "Inspeccionar 3D"}
                   </button>
@@ -245,6 +267,7 @@ export default function ProductPage() {
                   className="arc-btn"
                   onClick={handleAdd}
                   disabled={soldOut}
+                  data-sound="add"
                 >
                   <PixelIcon name="pokeball" size={16} />
                   {soldOut ? "Agotado" : added ? "✓ Agregado" : "¡Yo te elijo!"}
@@ -267,11 +290,26 @@ export default function ProductPage() {
               </div>
 
               <div className="arc-accordion">
+                {!isPlush && (
+                  <details className="arc-accordion__item">
+                    <summary className="arc-accordion__trigger">Detalles del producto</summary>
+                    <div className="arc-accordion__content">
+                      <div className="arc-detail-list">
+                        {product.material && <span><strong>Material:</strong> {product.material}</span>}
+                        {product.color && <span><strong>Color:</strong> {product.color}</span>}
+                        {product.dimensions && <span><strong>Medidas:</strong> {product.dimensions}</span>}
+                        {product.weight_grams ? <span><strong>Peso:</strong> {formatWeight(product.weight_grams)}</span> : null}
+                        {product.sku && <span><strong>SKU:</strong> {product.sku}</span>}
+                      </div>
+                    </div>
+                  </details>
+                )}
                 <details className="arc-accordion__item">
                   <summary className="arc-accordion__trigger">Materiales y cuidado</summary>
                   <div className="arc-accordion__content">
-                    Superficie suave, ideal para colección y abrazos. Limpia con
-                    paño húmedo y seca al aire. Evita exposición directa al sol.
+                    {product.material
+                      ? `Material: ${product.material}. Limpia con paño húmedo y seca al aire. Evita exposición directa al sol.`
+                      : "Superficie suave, ideal para colección y uso diario. Limpia con paño húmedo y seca al aire. Evita exposición directa al sol."}
                   </div>
                 </details>
                 <details className="arc-accordion__item">

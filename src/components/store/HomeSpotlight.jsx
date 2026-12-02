@@ -1,32 +1,86 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import Model3DViewer from "../Model3DViewer";
+import { getMainImage } from "../../lib/images";
+import { formatMoney, formatProductMeta } from "../../lib/format";
+import BsPrice from "../PriceBs";
 
 export default function HomeSpotlight({ product }) {
+  const sectionRef = useRef(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node || !product || inView) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "240px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [inView, product]);
+
   if (!product) return null;
-  const image = product.images?.[0] || "/assets/bulbasur.webp";
+  const image = getMainImage(product);
+  const can3d = Boolean(product.model_3d_url);
 
   return (
-    <section className="arc-section arc-section--panel">
+    <section className="arc-section arc-section--panel" ref={sectionRef}>
       <div className="arc-container">
-        <div className="arc-lore">
-          <img
-            src={image}
-            alt={product.name}
-            className="arc-lore__image"
-            loading="lazy"
-            onError={(event) => {
-              event.currentTarget.src = "/assets/pikachu.webp";
-            }}
-          />
+        <div className="arc-lore arc-spotlight">
+          <div className="arc-spotlight__stage">
+            <div className="arc-spotlight__frame">
+              {can3d && inView ? (
+                <Model3DViewer
+                  src={product.model_3d_url}
+                  alt={`Modelo 3D de ${product.name}`}
+                  className="arc-spotlight__viewer"
+                />
+              ) : (
+                <img
+                  src={image}
+                  alt={product.name}
+                  className="arc-spotlight__poster"
+                  loading="lazy"
+                  onError={(event) => {
+                    event.currentTarget.src = "/assets/placeholder.svg";
+                  }}
+                />
+              )}
+              <span className="arc-spotlight__badge">
+                {can3d ? "3D/AR · GIRA CON EL MOUSE" : "VISTA DEL PRODUCTO"}
+              </span>
+              <span className="arc-spotlight__scan" aria-hidden="true" />
+            </div>
+          </div>
+
           <div className="arc-lore__box">
             <div className="arc-eyebrow">▶ Pantalla de inspección</div>
             <h2>Míralo desde todos los ángulos</h2>
             <p>
-              Abre la ficha de {product.name} y usa el visor 3D/AR para
-              imaginarlo en tu colección antes de elegirlo.
+              {can3d
+                ? `${product.name} ya está girando en 3D. Arrástralo para verlo completo o ábrelo en tu espacio con AR.`
+                : `${product.name} está listo para tu colección. Abre su ficha para ver fotos, detalles y disponibilidad.`}
             </p>
+            <div className="arc-spotlight__info">
+              <span>{formatProductMeta(product)}</span>
+              <strong>
+                {formatMoney(product.price)}
+                <BsPrice usd={product.price} />
+              </strong>
+            </div>
             <div className="arc-btn-row" style={{ marginTop: 18 }}>
               <Link to={`/producto/${product.slug}`} className="arc-btn">
-                Inspeccionar 3D
+                Inspeccionar ficha
               </Link>
               <Link to="/tienda?has3d=1" className="arc-btn arc-btn--ghost">
                 Ver todos con 3D

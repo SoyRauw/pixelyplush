@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { supabase } from "../../lib/supabase";
+import { useSound } from "../../context/SoundContext";
 
 export default function HomeNewsletter() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const { play } = useSound();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -13,10 +15,12 @@ export default function HomeNewsletter() {
     const { error: rpcError } = await supabase.rpc("subscribe", { p_email: email });
     if (rpcError) {
       setError("No pudimos guardar tu correo. Intenta de nuevo.");
+      play("error");
       return;
     }
     setStatus("PARTIDA GUARDADA. Te avisaremos de nuevas colecciones.");
     setEmail("");
+    play("success");
   };
 
   return (
@@ -52,6 +56,10 @@ export default function HomeNewsletter() {
             <button type="submit" className="arc-btn">
               Guardar partida
             </button>
+            <p className="arc-muted" style={{ fontSize: 12 }}>
+              Al suscribirte aceptas recibir correos de Pixel &amp; Plush. Puedes
+              pedir la baja cuando quieras.
+            </p>
           </form>
         </div>
       </div>

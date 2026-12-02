@@ -3,6 +3,7 @@ import { MessageCircle, Printer, Search, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useSettings } from "../context/SettingsContext";
 import { formatDate, formatMoney } from "../lib/format";
+import { formatBs, formatRate } from "../lib/rate";
 import AdminConfirm from "./AdminConfirm";
 import {
   orderStatus,
@@ -195,7 +196,10 @@ export default function Orders() {
                       <div className="adm-table__name">{order.customer_name}</div>
                       <div className="adm-table__meta">{order.customer_phone}</div>
                     </td>
-                    <td className="adm-money">{formatMoney(order.total)}</td>
+                    <td className="adm-money">
+                      {formatMoney(order.total)}
+                      {order.total_bs ? <div className="adm-table__meta">{formatBs(order.total_bs)}</div> : null}
+                    </td>
                     <td><span className={`adm-badge ${paymentStatus(order.payment_status).className}`}>{paymentStatus(order.payment_status).label}</span></td>
                     <td><span className={`adm-badge ${orderStatus(order.status).className}`}>{orderStatus(order.status).label}</span></td>
                     <td>
@@ -271,7 +275,16 @@ export default function Orders() {
                 {Number(selected.discount) > 0 && (
                   <div className="adm-order-line"><span>Descuento</span><strong>−{formatMoney(selected.discount)}</strong></div>
                 )}
-                <div className="adm-total"><span>Total</span><strong>{formatMoney(selected.total)}</strong></div>
+                <div className="adm-total">
+                  <span>Total</span>
+                  <strong>
+                    {formatMoney(selected.total)}
+                    {selected.total_bs ? <small>{formatBs(selected.total_bs)}</small> : null}
+                  </strong>
+                </div>
+                {selected.exchange_rate ? (
+                  <p className="adm-table__meta">Tasa euro: {formatRate(selected.exchange_rate)} Bs/$</p>
+                ) : null}
               </div>
 
               <div className="adm-card">

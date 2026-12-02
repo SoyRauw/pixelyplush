@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { Volume2, VolumeX } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useSettings } from "../context/SettingsContext";
+import { useSound } from "../context/SoundContext";
 import { buildWhatsAppUrl } from "../lib/format";
 import PixelIcon from "./ui/PixelIcon";
 
 const NAV_ITEMS = [
   { to: "/", label: "Inicio", end: true },
-  { to: "/tienda", label: "Peluches" },
+  { to: "/tienda", label: "Tienda" },
   { to: "/envios", label: "Envíos" },
   { to: "/nosotros", label: "Nosotros" },
   { to: "/contacto", label: "Contacto" },
@@ -17,6 +19,7 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { cartCount, toggleSidebar } = useCart();
   const { settings } = useSettings();
+  const { enabled: soundEnabled, toggle: toggleSound } = useSound();
   const location = useLocation();
 
   useEffect(() => {
@@ -25,7 +28,7 @@ export default function Header() {
 
   const whatsappUrl = buildWhatsAppUrl(
     settings.whatsapp,
-    "¡Hola Pixel & Plush! Quiero información sobre un peluche."
+    "¡Hola Pixel & Plush! Quiero información sobre un producto."
   );
 
   return (
@@ -58,7 +61,17 @@ export default function Header() {
           </nav>
 
           <div className="arc-hud__actions">
-            <Link to="/tienda" className="arc-icon-btn" aria-label="Buscar peluches">
+            <button
+              type="button"
+              className="arc-icon-btn"
+              onClick={toggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? "Silenciar sonidos" : "Activar sonidos"}
+              title={soundEnabled ? "Sonidos activados" : "Sonidos silenciados"}
+            >
+              {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            </button>
+            <Link to="/tienda" className="arc-icon-btn" aria-label="Buscar productos">
               <PixelIcon name="search" size={18} />
             </Link>
             <button

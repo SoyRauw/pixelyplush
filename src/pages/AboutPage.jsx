@@ -12,7 +12,7 @@ export default function AboutPage() {
         <title>Nosotros | Pixel &amp; Plush</title>
         <meta
           name="description"
-          content="Conoce Pixel & Plush: una tienda de Maracaibo para la comunidad geek y otaku, especializada en peluches Pokémon de colección."
+          content="Conoce Pixel & Plush: una tienda de Maracaibo para la comunidad geek y otaku, con peluches, bolsos y coleccionables."
         />
         <link rel="canonical" href="https://pixelyplush.web.app/nosotros" />
       </Helmet>
@@ -20,7 +20,7 @@ export default function AboutPage() {
       <main className="arc-main">
         <div className="arc-container arc-page">
           <div className="arc-page-head">
-            <div className="arc-eyebrow">▶ Ficha de jugador</div>
+            <div className="arc-eyebrow">▶ Nuestra historia</div>
             <h1 className="arc-title arc-title--lg">Pixel &amp; Plush</h1>
             <p className="arc-subtitle" style={{ marginLeft: "auto", marginRight: "auto" }}>
               Una tienda de Maracaibo para quienes coleccionan con cariño.
@@ -30,7 +30,7 @@ export default function AboutPage() {
           <div className="arc-lore">
             <img
               src="/assets/background.webp"
-              alt="Colección de peluches Pixel & Plush"
+              alt="Colección de Pixel & Plush"
               className="arc-lore__image"
               loading="lazy"
             />
@@ -43,8 +43,8 @@ export default function AboutPage() {
                 los espacios.
               </p>
               <p style={{ marginTop: 12 }}>
-                Hoy curamos una colección de peluches Pokémon para coleccionar,
-                regalar y abrazar. Cada pieza pasa por nuestras manos antes de
+                Hoy curamos peluches, bolsos y coleccionables para coleccionar,
+                regalar y usar. Cada pieza pasa por nuestras manos antes de
                 llegar a las tuyas.
               </p>
             </div>
@@ -63,7 +63,7 @@ export default function AboutPage() {
               <h2>Comunidad</h2>
               <p>
                 Comparte tu colección con <strong>@{settings.instagram || "pixelxplush"}</strong>.
-                Nos encanta ver dónde vive cada peluche.
+                Nos encanta ver dónde vive cada pieza.
               </p>
               <div className="arc-btn-row" style={{ marginTop: 16 }}>
                 <a href={instagram} target="_blank" rel="noreferrer" className="arc-btn arc-btn--ghost">

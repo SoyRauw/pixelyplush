@@ -2,18 +2,21 @@ import { useEffect, useMemo, useState } from "react";
 import { Printer, Search, ShoppingBag, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useSettings } from "../context/SettingsContext";
+import { useRate } from "../context/RateContext";
 import { getMainImage } from "../lib/images";
 import { formatMoney } from "../lib/format";
 import { printOrderReceipt } from "./adminHelpers";
 
 export default function POS() {
   const { settings } = useSettings();
+  const { rate, formatBs } = useRate();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState([]);
   const [customer, setCustomer] = useState({ name: "", phone: "" });
   const [payment, setPayment] = useState(settings.payments?.[0] || "Efectivo");
+  const [priceMode, setPriceMode] = useState("retail");
   const [discount, setDiscount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -21,14 +24,30 @@ export default function POS() {
 
   const load = async () => {
     setLoading(true);
-    const { data, error: fetchError } = await supabase
-      .from("plushies")
-      .select("*")
-      .eq("active", true)
-      .gt("stock", 0)
-      .order("name");
-    if (fetchError) setError("No se pudieron cargar los productos.");
-    else setProducts(data || []);
+    const [productResult, costResult] = await Promise.all([
+      supabase
+        .from("plushies")
+        .select("*")
+        .eq("active", true)
+        .gt("stock", 0)
+        .order("name"),
+      supabase.from("product_costs").select("*"),
+    ]);
+    if (productResult.error) {
+      setError("No se pudieron cargar los productos.");
+    } else {
+      const costs = new Map((costResult.data || []).map((row) => [row.plushie_id, row]));
+      setProducts(
+        (productResult.data || []).map((product) => {
+          const cost = costs.get(product.id) || {};
+          return {
+            ...product,
+            wholesale_price: cost.wholesale_price,
+            min_wholesale_qty: cost.min_wholesale_qty || 0,
+          };
+        })
+      );
+    }
     setLoading(false);
   };
 
@@ -48,7 +67,17 @@ export default function POS() {
     return products.filter((product) => `${product.name} ${product.slug}`.toLowerCase().includes(term));
   }, [products, search]);
 
-  const subtotal = cart.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  const unitPrice = (item) => {
+    const wholesale = Number(item.wholesale_price) || 0;
+    const minQty = Math.max(1, Number(item.min_wholesale_qty) || 1);
+    if (priceMode === "wholesale" && wholesale > 0 && item.quantity >= minQty) {
+      return wholesale;
+    }
+    return Number(item.price) || 0;
+  };
+
+  const lineTotal = (item) => unitPrice(item) * item.quantity;
+  const subtotal = cart.reduce((sum, item) => sum + lineTotal(item), 0);
   const total = Math.max(0, subtotal - Number(discount || 0));
 
   const add = (product) => {
@@ -86,8 +115,13 @@ export default function POS() {
         name: customer.name.trim(),
         phone: customer.phone.trim(),
         accepts_marketing: false,
+        exchange_rate: rate || null,
       },
-      p_items: cart.map((item) => ({ plushie_id: item.id, quantity: item.quantity })),
+      p_items: cart.map((item) => ({
+        plushie_id: item.id,
+        quantity: item.quantity,
+        price_mode: priceMode,
+      })),
       p_payment_method: payment,
       p_discount: Number(discount) || 0,
       p_client_request_id: clientRequestId,
@@ -105,10 +139,13 @@ export default function POS() {
       order_items: cart.map((item) => ({
         name: item.name,
         quantity: item.quantity,
-        line_total: item.price * item.quantity,
+        unit_price: unitPrice(item),
+        line_total: lineTotal(item),
       })),
       subtotal,
       total,
+      total_bs: data.total_bs,
+      exchange_rate: data.exchange_rate,
     };
     setCompleted(receipt);
     setCart([]);
@@ -122,7 +159,7 @@ export default function POS() {
       <div className="adm-page-head">
         <div>
           <h1>Venta rápida</h1>
-          <p>Para ventas en URBE, ferias o entregas presenciales. Descuenta stock al cobrar.</p>
+          <p>Para ventas presenciales, ferias o entregas coordinadas. Descuenta stock al cobrar.</p>
         </div>
       </div>
 
@@ -147,6 +184,12 @@ export default function POS() {
                     <img src={getMainImage(product)} alt="" />
                     <strong>{product.name} {product.size_cm ? `${product.size_cm}cm` : ""}</strong>
                     <span>{formatMoney(product.price)} · {product.stock} uds</span>
+                    {Number(product.wholesale_price) > 0 && (
+                      <small className="adm-pos__wholesale">
+                        Mayor {formatMoney(product.wholesale_price)}
+                        {Number(product.min_wholesale_qty) > 0 ? ` desde ${product.min_wholesale_qty}` : ""}
+                      </small>
+                    )}
                   </button>
                 ))}
               </div>
@@ -156,6 +199,19 @@ export default function POS() {
 
         <form className="adm-pos__cart" onSubmit={handleSale}>
           <h2>Venta actual</h2>
+          <div className="adm-price-mode" role="group" aria-label="Modo de precio">
+            <button type="button" className={priceMode === "retail" ? "is-active" : ""} onClick={() => setPriceMode("retail")}>
+              Detal
+            </button>
+            <button type="button" className={priceMode === "wholesale" ? "is-active" : ""} onClick={() => setPriceMode("wholesale")}>
+              Mayor
+            </button>
+            <span>
+              {priceMode === "wholesale"
+                ? "Se aplica desde la cantidad mínima de cada producto."
+                : "Precio de venta al detal."}
+            </span>
+          </div>
           <div className="adm-form__row">
             <div className="adm-field">
               <label className="adm-label">Cliente *</label>
@@ -173,7 +229,15 @@ export default function POS() {
               <div className="adm-pos__item" key={item.id}>
                 <div>
                   <strong>{item.name}</strong>
-                  <div className="adm-table__meta">{formatMoney(item.price)} c/u</div>
+                  <div className="adm-table__meta">
+                    {formatMoney(unitPrice(item))} c/u
+                    {priceMode === "wholesale" && Number(item.wholesale_price) > 0 && item.quantity < Math.max(1, Number(item.min_wholesale_qty) || 1)
+                      ? ` · mayor desde ${item.min_wholesale_qty}`
+                      : ""}
+                  </div>
+                  {priceMode === "wholesale" && Number(item.wholesale_price) > 0 && item.quantity >= Math.max(1, Number(item.min_wholesale_qty) || 1) && (
+                    <span className="adm-badge adm-badge--green">Mayor</span>
+                  )}
                   <div className="adm-pos__qty" style={{ marginTop: 5 }}>
                     <button type="button" onClick={() => changeQty(item.id, -1)}>−</button>
                     <span>{item.quantity}</span>
@@ -181,7 +245,7 @@ export default function POS() {
                   </div>
                 </div>
                 <div style={{ textAlign: "right" }}>
-                  <div className="adm-money">{formatMoney(item.price * item.quantity)}</div>
+                  <div className="adm-money">{formatMoney(lineTotal(item))}</div>
                   <button type="button" className="adm-pos__remove" onClick={() => setCart((prev) => prev.filter((i) => i.id !== item.id))}>Quitar</button>
                 </div>
               </div>
@@ -200,7 +264,13 @@ export default function POS() {
             </div>
           </div>
           <div className="adm-order-line"><span>Subtotal</span><strong>{formatMoney(subtotal)}</strong></div>
-          <div className="adm-total"><span>Total</span><strong>{formatMoney(total)}</strong></div>
+          <div className="adm-total">
+            <span>Total</span>
+            <strong>
+              {formatMoney(total)}
+              {rate > 0 && <small>{formatBs(total * rate)}</small>}
+            </strong>
+          </div>
           <button type="submit" className="adm-btn" disabled={submitting || cart.length === 0}>{submitting ? "Cobrando..." : "Cobrar y registrar venta"}</button>
           <button type="button" className="adm-btn adm-btn--ghost" onClick={() => setCart([])} disabled={cart.length === 0}><Trash2 size={13} /> Vaciar</button>
         </form>
@@ -216,8 +286,17 @@ export default function POS() {
             <div className="adm-modal__body" style={{ textAlign: "center" }}>
               <div className="adm-table__meta">Código</div>
               <div style={{ fontFamily: "Baloo 2, sans-serif", fontSize: 28, fontWeight: 700, color: "var(--adm-accent)" }}>{completed.code}</div>
-              <div className="adm-total"><span>Total cobrado</span><strong>{formatMoney(completed.total)}</strong></div>
-              <p className="adm-table__meta">Stock descontado y venta registrada como entregada/pagada.</p>
+              <div className="adm-total">
+                <span>Total cobrado</span>
+                <strong>
+                  {formatMoney(completed.total)}
+                  {completed.total_bs ? <small>{formatBs(completed.total_bs)}</small> : null}
+                </strong>
+              </div>
+              <p className="adm-table__meta">
+                {priceMode === "wholesale" ? "Venta al mayor. " : "Venta al detal. "}
+                Stock descontado y venta registrada como entregada/pagada.
+              </p>
             </div>
             <div className="adm-modal__foot">
               <button type="button" className="adm-btn adm-btn--ghost" onClick={() => printOrderReceipt(completed, settings)}><Printer size={13} /> Imprimir recibo</button>

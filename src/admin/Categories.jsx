@@ -1,0 +1,338 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Edit2, FolderTree, Plus, Trash2, Upload, X } from "lucide-react";
+import { supabase } from "../lib/supabase";
+import { CATEGORY_KINDS, categoryKindLabel, fetchCategories, slugify } from "../lib/categories";
+import { compressImage } from "../lib/images";
+
+const EMPTY = {
+  name: "",
+  slug: "",
+  kind: "plush",
+  description: "",
+  image_url: "",
+  sort_order: 0,
+  active: true,
+};
+
+export default function Categories() {
+  const [categories, setCategories] = useState([]);
+  const [counts, setCounts] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [drawer, setDrawer] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(EMPTY);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const imageInput = useRef(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [categoryList, productRows] = await Promise.all([
+        fetchCategories({ publicOnly: false }),
+        supabase.from("plushies").select("id, category_id"),
+      ]);
+      if (productRows.error) throw productRows.error;
+      const nextCounts = {};
+      (productRows.data || []).forEach((product) => {
+        if (!product.category_id) return;
+        nextCounts[product.category_id] = (nextCounts[product.category_id] || 0) + 1;
+      });
+      setCategories(categoryList);
+      setCounts(nextCounts);
+    } catch {
+      setError("No se pudieron cargar las categorías.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const sorted = useMemo(
+    () => [...categories].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, "es")),
+    [categories]
+  );
+
+  const openNew = () => {
+    setEditingId(null);
+    setForm({ ...EMPTY, sort_order: categories.length + 1 });
+    setError("");
+    setMessage("");
+    setDrawer(true);
+  };
+
+  const openEdit = (category) => {
+    setEditingId(category.id);
+    setForm({
+      name: category.name || "",
+      slug: category.slug || "",
+      kind: category.kind || "other",
+      description: category.description || "",
+      image_url: category.image_url || "",
+      sort_order: category.sort_order ?? 0,
+      active: category.active !== false,
+    });
+    setError("");
+    setMessage("");
+    setDrawer(true);
+  };
+
+  const update = (field) => (event) => {
+    const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
+    setForm((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field === "name" && !editingId && !prev.slug) next.slug = slugify(value);
+      return next;
+    });
+  };
+
+  const uploadImage = async (file) => {
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error("La imagen no puede pesar más de 5MB.");
+      const compressed = await compressImage(file);
+      const fileName = `categories/${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${slugify(form.name) || "categoria"}.webp`;
+      const { error: uploadError } = await supabase.storage.from("products").upload(fileName, compressed, {
+        cacheControl: "3600",
+        upsert: false,
+      });
+      if (uploadError) throw uploadError;
+      const { data } = supabase.storage.from("products").getPublicUrl(fileName);
+      setForm((prev) => ({ ...prev, image_url: data.publicUrl }));
+    } catch (uploadError) {
+      setError(uploadError.message || "No se pudo subir la imagen.");
+    } finally {
+      setUploading(false);
+      if (imageInput.current) imageInput.current.value = "";
+    }
+  };
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    if (!form.name.trim()) {
+      setError("El nombre es obligatorio.");
+      return;
+    }
+    setSaving(true);
+    const payload = {
+      name: form.name.trim(),
+      slug: (form.slug.trim() || slugify(form.name)).replace(/^-+|-+$/g, ""),
+      kind: form.kind,
+      description: form.description.trim() || null,
+      image_url: form.image_url || null,
+      sort_order: Number(form.sort_order) || 0,
+      active: Boolean(form.active),
+    };
+    const query = editingId
+      ? supabase.from("categories").update(payload).eq("id", editingId)
+      : supabase.from("categories").insert([payload]);
+    const { error: saveError } = await query;
+    setSaving(false);
+    if (saveError) {
+      setError(
+        saveError.code === "23505"
+          ? "Ese slug ya existe. Usa otro."
+          : saveError.message || "No se pudo guardar la categoría."
+      );
+      return;
+    }
+    setMessage(editingId ? "Categoría actualizada." : "Categoría creada.");
+    setDrawer(false);
+    await load();
+  };
+
+  const handleDelete = async (category) => {
+    const count = counts[category.id] || 0;
+    if (count > 0) {
+      setError(`“${category.name}” tiene ${count} productos. Archívala o muévelos antes de borrarla.`);
+      return;
+    }
+    if (!window.confirm(`¿Borrar la categoría “${category.name}”?`)) return;
+    const { error: deleteError } = await supabase.from("categories").delete().eq("id", category.id);
+    if (deleteError) {
+      setError("No se pudo borrar la categoría.");
+      return;
+    }
+    setMessage("Categoría borrada.");
+    await load();
+  };
+
+  return (
+    <>
+      <div className="adm-page-head">
+        <div>
+          <h1>Categorías</h1>
+          <p>Organiza peluches, bolsos y coleccionables. El tipo controla los campos del producto.</p>
+        </div>
+        <button type="button" className="adm-btn" onClick={openNew}>
+          <Plus size={14} /> Nueva categoría
+        </button>
+      </div>
+
+      {message && <div className="adm-notice adm-notice--success">{message}</div>}
+      {error && <div className="adm-notice adm-notice--error">{error}</div>}
+
+      <div className="adm-card adm-card--flush">
+        {loading ? (
+          <div style={{ padding: 16 }}><div className="adm-skeleton" /></div>
+        ) : sorted.length === 0 ? (
+          <div className="adm-empty">
+            <FolderTree size={22} />
+            <h3>Sin categorías</h3>
+            <p>Crea la primera para empezar a organizar el catálogo.</p>
+          </div>
+        ) : (
+          <div className="adm-table-wrap" style={{ border: 0 }}>
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Categoría</th>
+                  <th>Tipo</th>
+                  <th>Productos</th>
+                  <th>Orden</th>
+                  <th>Estado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {sorted.map((category) => (
+                  <tr key={category.id}>
+                    <td>
+                      <div className="adm-table__product">
+                        {category.image_url ? (
+                          <img src={category.image_url} alt="" className="adm-table__thumb" />
+                        ) : (
+                          <span className="adm-table__thumb adm-category-icon">
+                            <FolderTree size={18} />
+                          </span>
+                        )}
+                        <div>
+                          <div className="adm-table__name">{category.name}</div>
+                          <div className="adm-table__meta">/{category.slug}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td><span className="adm-badge adm-badge--purple">{categoryKindLabel(category.kind)}</span></td>
+                    <td>{counts[category.id] || 0}</td>
+                    <td>{category.sort_order}</td>
+                    <td>
+                      <span className={`adm-badge ${category.active ? "adm-badge--green" : "adm-badge--red"}`}>
+                        {category.active ? "Activa" : "Archivada"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="adm-table__actions">
+                        <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" onClick={() => openEdit(category)}>
+                          <Edit2 size={12} /> Editar
+                        </button>
+                        <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" onClick={() => handleDelete(category)}>
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {drawer && (
+        <>
+          <div className="adm-drawer-overlay" onClick={() => setDrawer(false)} aria-hidden="true" />
+          <aside className="adm-drawer" role="dialog" aria-modal="true" aria-label={editingId ? "Editar categoría" : "Nueva categoría"}>
+            <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+              <div className="adm-drawer__head">
+                <div>
+                  <div className="adm-table__meta">{editingId ? "Editar" : "Nueva"}</div>
+                  <h2>{form.name || "Categoría"}</h2>
+                </div>
+                <button type="button" className="adm-icon-btn" onClick={() => setDrawer(false)} aria-label="Cerrar">
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="adm-drawer__body">
+                {error && <div className="adm-notice adm-notice--error">{error}</div>}
+                <div className="adm-card">
+                  <div className="adm-form">
+                    <div className="adm-form__row">
+                      <div className="adm-field">
+                        <label className="adm-label">Nombre *</label>
+                        <input className="adm-input" value={form.name} onChange={update("name")} placeholder="Bolsos" />
+                      </div>
+                      <div className="adm-field">
+                        <label className="adm-label">Slug</label>
+                        <input className="adm-input" value={form.slug} onChange={update("slug")} placeholder="bolsos" />
+                      </div>
+                    </div>
+                    <div className="adm-form__row">
+                      <div className="adm-field">
+                        <label className="adm-label">Tipo</label>
+                        <select className="adm-select" value={form.kind} onChange={update("kind")}>
+                          {CATEGORY_KINDS.map((kind) => (
+                            <option key={kind.value} value={kind.value}>{kind.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="adm-field">
+                        <label className="adm-label">Orden</label>
+                        <input className="adm-input" type="number" min="0" value={form.sort_order} onChange={update("sort_order")} />
+                      </div>
+                    </div>
+                    <div className="adm-field">
+                      <label className="adm-label">Descripción</label>
+                      <textarea className="adm-textarea" value={form.description} onChange={update("description")} placeholder="Texto corto para la categoría." />
+                    </div>
+                    <label className="adm-checkbox">
+                      <input type="checkbox" checked={form.active} onChange={update("active")} />
+                      Visible en la tienda
+                    </label>
+                  </div>
+                </div>
+
+                <div className="adm-card">
+                  <div className="adm-card__head">
+                    <div className="adm-card__title">Imagen</div>
+                    <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" onClick={() => imageInput.current?.click()} disabled={uploading}>
+                      <Upload size={12} /> Subir
+                    </button>
+                    <input ref={imageInput} type="file" accept="image/*" hidden onChange={(event) => uploadImage(event.target.files[0])} />
+                  </div>
+                  {form.image_url ? (
+                    <div className="adm-category-preview">
+                      <img src={form.image_url} alt="" />
+                      <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" onClick={() => setForm((prev) => ({ ...prev, image_url: "" }))}>
+                        Quitar
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="adm-table__meta">Opcional. Se usa en la tarjeta de categoría del home.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="adm-drawer__foot">
+                <button type="button" className="adm-btn adm-btn--ghost" onClick={() => setDrawer(false)}>Cancelar</button>
+                <button type="submit" className="adm-btn" disabled={saving || uploading}>
+                  {saving ? "Guardando..." : editingId ? "Guardar cambios" : "Crear categoría"}
+                </button>
+              </div>
+            </form>
+          </aside>
+        </>
+      )}
+    </>
+  );
+}

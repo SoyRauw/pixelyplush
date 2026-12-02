@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { getMainImage } from "../lib/images";
-import { formatMoney, formatSize } from "../lib/format";
+import { formatMoney, formatProductMeta, formatSize } from "../lib/format";
+import BsPrice from "./PriceBs";
 
 export default function CartSidebar() {
   const {
@@ -89,7 +90,7 @@ export default function CartSidebar() {
                 <div>
                   <div className="arc-cart__item-name">{item.name}</div>
                   <div className="arc-cart__item-meta">
-                    {formatSize(item.size_cm)} · {formatMoney(item.price)} c/u
+                    {item.category ? formatProductMeta(item) : formatSize(item.size_cm)} · {formatMoney(item.price)} c/u
                   </div>
                   <div className="arc-qty">
                     <button
@@ -134,7 +135,10 @@ export default function CartSidebar() {
         <div className="arc-cart__footer">
           <div className="arc-cart__total">
             <span>Total</span>
-            <strong>{formatMoney(cartTotal)}</strong>
+            <strong>
+              {formatMoney(cartTotal)}
+              <BsPrice usd={cartTotal} ceil />
+            </strong>
           </div>
           <button
             type="button"

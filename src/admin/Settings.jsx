@@ -1,10 +1,20 @@
 import { useEffect, useState } from "react";
-import { Save } from "lucide-react";
+import { RefreshCw, Save } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useSettings } from "../context/SettingsContext";
+import { useRate } from "../context/RateContext";
+import { formatRate } from "../lib/rate";
 
 export default function Settings() {
   const { settings, refresh } = useSettings();
+  const {
+    rate: liveRate,
+    source: rateSource,
+    updatedAt: rateUpdatedAt,
+    loading: rateLoading,
+    error: rateError,
+    refresh: refreshRate,
+  } = useRate();
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -16,8 +26,9 @@ export default function Settings() {
       whatsapp: settings.whatsapp || "",
       email: settings.email || "",
       instagram: settings.instagram || "",
-      address: settings.address || "",
       hours: settings.hours || "",
+      exchange_rate: settings.exchange_rate ?? "",
+      exchange_rate_manual: Boolean(settings.exchange_rate_manual),
       payments: (settings.payments || []).join(", "),
       national_agencies: (settings.shipping?.national?.agencies || []).join(", "),
       national_note: settings.shipping?.national?.note || "",
@@ -34,19 +45,23 @@ export default function Settings() {
   if (!form) return <div className="adm-skeleton" />;
 
   const update = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
+  const updateCheck = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.checked }));
 
   const handleSave = async (event) => {
     event.preventDefault();
     setSaving(true);
     setMessage("");
     setError("");
+    const manualRate = Number(form.exchange_rate) || null;
     const payload = {
       store_name: form.store_name.trim(),
       whatsapp: form.whatsapp.trim(),
       email: form.email.trim() || null,
       instagram: form.instagram.trim() || null,
-      address: form.address.trim() || null,
       hours: form.hours.trim() || null,
+      exchange_rate: manualRate,
+      exchange_rate_manual: Boolean(form.exchange_rate_manual && manualRate),
+      exchange_rate_updated_at: manualRate ? new Date().toISOString() : null,
       payments: form.payments.split(",").map((item) => item.trim()).filter(Boolean),
       shipping: {
         national: {
@@ -85,7 +100,7 @@ export default function Settings() {
       <div className="adm-page-head">
         <div>
           <h1>Ajustes</h1>
-          <p>Estos datos alimentan la tienda: WhatsApp, envíos, pagos, hero y SEO.</p>
+          <p>Estos datos alimentan la tienda: WhatsApp, envíos, pagos, tasa, hero y SEO.</p>
         </div>
       </div>
 
@@ -116,10 +131,6 @@ export default function Settings() {
                 <input className="adm-input" type="email" value={form.email} onChange={update("email")} />
               </div>
               <div className="adm-field">
-                <label className="adm-label">Dirección</label>
-                <input className="adm-input" value={form.address} onChange={update("address")} placeholder="URBE, Maracaibo..." />
-              </div>
-              <div className="adm-field">
                 <label className="adm-label">Horario</label>
                 <input className="adm-input" value={form.hours} onChange={update("hours")} placeholder="Lun–Sáb..." />
               </div>
@@ -146,6 +157,60 @@ export default function Settings() {
                 <textarea className="adm-textarea" value={form.maracaibo_note} onChange={update("maracaibo_note")} />
               </div>
             </div>
+          </div>
+        </div>
+
+        <div className="adm-card">
+          <div className="adm-card__head">
+            <div>
+              <div className="adm-card__title">Tasa euro</div>
+              <div className="adm-table__meta">
+                {rateLoading
+                  ? "Consultando tasa..."
+                  : liveRate
+                    ? `Actual: ${formatRate(liveRate)} Bs/$ · ${rateSource || "auto"}`
+                    : "Sin tasa disponible"}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="adm-btn adm-btn--ghost adm-btn--sm"
+              onClick={() => refreshRate({ force: true })}
+              disabled={rateLoading}
+            >
+              <RefreshCw size={12} /> Actualizar
+            </button>
+          </div>
+          <div className="adm-form">
+            <div className="adm-form__row">
+              <div className="adm-field">
+                <label className="adm-label">Tasa manual de respaldo (Bs/$)</label>
+                <input
+                  className="adm-input"
+                  type="number"
+                  step="0.0001"
+                  min="0"
+                  value={form.exchange_rate}
+                  onChange={update("exchange_rate")}
+                  placeholder="Ej. 123.4567"
+                />
+              </div>
+              <div className="adm-field" style={{ justifyContent: "end" }}>
+                <label className="adm-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={form.exchange_rate_manual}
+                    onChange={updateCheck("exchange_rate_manual")}
+                  />
+                  Usar tasa manual en la tienda
+                </label>
+              </div>
+            </div>
+            <p className="adm-table__meta">
+              La tienda usa la tasa automática de DolarAPI. Si falla, usa esta tasa manual.
+              {rateUpdatedAt ? ` Última actualización: ${new Date(rateUpdatedAt).toLocaleString("es-VE")}.` : ""}
+            </p>
+            {rateError && <div className="adm-notice adm-notice--error">{rateError}</div>}
           </div>
         </div>
 

@@ -3,13 +3,18 @@ import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useCart } from "../context/CartContext";
 import { useSettings } from "../context/SettingsContext";
+import { useRate } from "../context/RateContext";
+import { useSound } from "../context/SoundContext";
 import { supabase } from "../lib/supabase";
 import { getMainImage } from "../lib/images";
-import { formatMoney, formatSize } from "../lib/format";
+import { formatMoney, formatProductMeta, formatSize } from "../lib/format";
+import BsPrice, { RateNote } from "../components/PriceBs";
 
 export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
   const { settings } = useSettings();
+  const { rate } = useRate();
+  const { play } = useSound();
   const navigate = useNavigate();
   const clientRequestId = useRef(
     typeof crypto !== "undefined" && crypto.randomUUID
@@ -38,7 +43,7 @@ export default function CheckoutPage() {
 
   const shippingLabel = useMemo(() => {
     if (form.shippingMethod === "delivery_maracaibo") return "Delivery Maracaibo";
-    if (form.shippingMethod === "pickup") return "Retiro en URBE";
+    if (form.shippingMethod === "pickup") return "Retiro coordinado";
     return "Envío nacional";
   }, [form.shippingMethod]);
 
@@ -47,25 +52,30 @@ export default function CheckoutPage() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  const fail = (message) => {
+    setError(message);
+    play("error");
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
 
     if (form.website) return;
     if (!form.name.trim() || !form.phone.trim()) {
-      setError("Tu nombre y WhatsApp son obligatorios.");
+      fail("Tu nombre y WhatsApp son obligatorios.");
       return;
     }
     if (form.shippingMethod !== "pickup" && (!form.address.trim() || !form.city.trim())) {
-      setError("Completa la dirección y la ciudad para coordinar el envío.");
+      fail("Completa la dirección y la ciudad para coordinar el envío.");
       return;
     }
     if (!form.acceptPrivacy) {
-      setError("Acepta la política de privacidad para continuar.");
+      fail("Acepta la política de privacidad para continuar.");
       return;
     }
     if (cartItems.length === 0) {
-      setError("Tu mochila está vacía.");
+      fail("Tu mochila está vacía.");
       return;
     }
 
@@ -86,6 +96,7 @@ export default function CheckoutPage() {
       agency: form.shippingMethod === "national" ? form.agency : null,
       address: form.shippingMethod === "pickup" ? null : form.address.trim(),
       city: form.shippingMethod === "pickup" ? null : form.city.trim(),
+      exchange_rate: rate || null,
     };
 
     const { data, error: rpcError } = await supabase.rpc("create_order", {
@@ -99,15 +110,16 @@ export default function CheckoutPage() {
 
     if (rpcError) {
       setLoading(false);
-      setError(
+      fail(
         rpcError.message?.includes("stock")
-          ? "Uno de los peluches se quedó sin stock. Revisa tu mochila e intenta de nuevo."
+          ? "Uno de los productos se quedó sin stock. Revisa tu mochila e intenta de nuevo."
           : rpcError.message || "No pudimos crear el pedido. Intenta de nuevo."
       );
       return;
     }
 
     clearCart();
+    play("success");
     navigate(`/pedido/${data.code}`, { replace: true, state: { order: data } });
   };
 
@@ -118,7 +130,7 @@ export default function CheckoutPage() {
           <div className="arc-empty">
             <div className="arc-empty__icon" aria-hidden="true">▣</div>
             <h3>Tu mochila está vacía</h3>
-            <p>Elige un peluche antes de finalizar el pedido.</p>
+            <p>Elige un producto antes de finalizar el pedido.</p>
             <Link to="/tienda" className="arc-btn arc-btn--sm">
               Ir a la tienda
             </Link>
@@ -214,7 +226,7 @@ export default function CheckoutPage() {
                     >
                       <option value="national">Envío nacional</option>
                       <option value="delivery_maracaibo">Delivery en Maracaibo</option>
-                      <option value="pickup">Retiro en URBE</option>
+                      <option value="pickup">Retiro coordinado</option>
                     </select>
                   </div>
 
@@ -326,7 +338,9 @@ export default function CheckoutPage() {
                       <span>
                         {item.quantity}x {item.name}
                         <br />
-                        <small>{formatSize(item.size_cm)}</small>
+                        <small>
+                          {item.category ? formatProductMeta(item) : formatSize(item.size_cm)}
+                        </small>
                       </span>
                       <strong>{formatMoney(Number(item.price) * item.quantity)}</strong>
                     </div>
@@ -346,8 +360,12 @@ export default function CheckoutPage() {
                 </div>
                 <div className="arc-summary__total">
                   <span>Total</span>
-                  <strong>{formatMoney(cartTotal)}</strong>
+                  <strong>
+                    {formatMoney(cartTotal)}
+                    <BsPrice usd={cartTotal} ceil />
+                  </strong>
                 </div>
+                <RateNote className="arc-summary__rate" />
                 <p className="arc-cart__note">
                   El costo de envío se coordina por WhatsApp según tu ciudad o zona.
                 </p>

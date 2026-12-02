@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import "../styles/admin.css";
@@ -8,6 +8,7 @@ import AdminLayout from "../admin/AdminLayout";
 import Dashboard from "../admin/Dashboard";
 import Orders from "../admin/Orders";
 import Products from "../admin/Products";
+import Categories from "../admin/Categories";
 import Inventory from "../admin/Inventory";
 import POS from "../admin/POS";
 import Customers from "../admin/Customers";
@@ -19,6 +20,7 @@ const VALID_TABS = [
   "orders",
   "pos",
   "products",
+  "categories",
   "inventory",
   "customers",
   "reports",
@@ -27,6 +29,7 @@ const VALID_TABS = [
 
 export default function AdminPage() {
   const [params, setParams] = useSearchParams();
+  const [session, setSession] = useState(null);
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -41,7 +44,7 @@ export default function AdminPage() {
     setParams(next, { replace: true });
   };
 
-  const loadProfile = async (authUser) => {
+  const loadProfile = useCallback(async (authUser) => {
     if (!authUser) return null;
     const { data, error } = await supabase
       .from("profiles")
@@ -51,58 +54,89 @@ export default function AdminPage() {
     if (error || !data || data.active === false) return null;
     if (!["admin", "staff"].includes(data.role)) return null;
     return data.role;
-  };
+  }, []);
 
+  // Solo guarda la sesión en el callback. Nada de llamadas a Supabase aquí:
+  // eso era lo que liberaba tarde el lock de GoTrue y obligaba a pulsar F5.
   useEffect(() => {
     let mounted = true;
-    const boot = async () => {
-      const { data } = await supabase.auth.getSession();
-      const sessionUser = data.session?.user || null;
-      if (!sessionUser) {
-        if (mounted) setLoading(false);
-        return;
-      }
-      const profileRole = await loadProfile(sessionUser);
+    const timeout = window.setTimeout(() => {
       if (!mounted) return;
-      if (!profileRole) {
-        await supabase.auth.signOut();
-        setLoginError("Tu cuenta no tiene acceso al panel.");
-        setLoading(false);
-        return;
-      }
-      setUser(sessionUser);
-      setRole(profileRole);
       setLoading(false);
-    };
-    boot();
+      setLoginError("No se pudo cargar el panel. Vuelve a intentar.");
+    }, 9000);
 
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        window.clearTimeout(timeout);
+        setSession(data.session || null);
+        if (!data.session) setLoading(false);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        window.clearTimeout(timeout);
+        setLoading(false);
+        setLoginError("No se pudo comprobar tu sesión. Vuelve a intentar.");
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
-      if (!session?.user) {
+      setSession(nextSession || null);
+      if (!nextSession) {
         setUser(null);
         setRole(null);
-        return;
       }
-      const profileRole = await loadProfile(session.user);
-      if (!profileRole) {
-        await supabase.auth.signOut();
-        setUser(null);
-        setRole(null);
-        setLoginError("Tu cuenta no tiene acceso al panel.");
-        return;
-      }
-      setUser(session.user);
-      setRole(profileRole);
     });
 
     return () => {
       mounted = false;
+      window.clearTimeout(timeout);
       listener?.subscription?.unsubscribe();
     };
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!session?.user) {
+      setUser(null);
+      setRole(null);
+      return undefined;
+    }
+
+    let active = true;
+    let attempts = 0;
+
+    const run = async () => {
+      const profileRole = await loadProfile(session.user);
+      if (!active) return;
+      if (profileRole) {
+        setUser(session.user);
+        setRole(profileRole);
+        setLoginError("");
+        setLoading(false);
+        return;
+      }
+      if (attempts < 2) {
+        attempts += 1;
+        window.setTimeout(run, 450);
+        return;
+      }
+      setUser(null);
+      setRole(null);
+      setLoginError("Tu cuenta no tiene acceso al panel.");
+      setLoading(false);
+      supabase.auth.signOut().catch(() => {});
+    };
+
+    run();
+    return () => {
+      active = false;
+    };
+  }, [session, loadProfile]);
+
+  useEffect(() => {
+    if (!user) return undefined;
     let mounted = true;
     supabase
       .from("orders")
@@ -128,13 +162,16 @@ export default function AdminPage() {
       return "Tu cuenta no tiene acceso al panel.";
     }
     setLoginError("");
+    setSession(data.session);
     setUser(data.session.user);
     setRole(profileRole);
+    setLoading(false);
     return null;
   };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+    setSession(null);
     setUser(null);
     setRole(null);
     setTab("dashboard");
@@ -177,7 +214,8 @@ export default function AdminPage() {
         {activeTab === "dashboard" && <Dashboard onTab={setTab} />}
         {activeTab === "orders" && <Orders />}
         {activeTab === "pos" && <POS />}
-        {activeTab === "products" && <Products />}
+        {activeTab === "products" && <Products userId={user.id} />}
+        {activeTab === "categories" && <Categories />}
         {activeTab === "inventory" && <Inventory />}
         {activeTab === "customers" && <Customers />}
         {activeTab === "reports" && <Reports />}

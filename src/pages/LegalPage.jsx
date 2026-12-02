@@ -53,7 +53,7 @@ const CONTENT = {
       },
       {
         title: "Productos",
-        text: "Las fotos son de referencia del producto real. Los peluches son artículos de colección y regalo; no son juguetes recomendados para niños pequeños sin supervisión. No afirmamos que sean productos oficiales ni licenciados salvo que se indique expresamente.",
+        text: "Las fotos son de referencia del producto real. Los productos son artículos de colección y regalo; no son juguetes recomendados para niños pequeños sin supervisión. No afirmamos que sean productos oficiales ni licenciados salvo que se indique expresamente.",
       },
     ],
   },
@@ -68,7 +68,7 @@ const CONTENT = {
       },
       {
         title: "Condiciones",
-        text: "El peluche debe estar sin uso, limpio y conservar su empaque. Los productos personalizados o con señales de uso no aplican para cambio.",
+        text: "El producto debe estar sin uso, limpio y conservar su empaque. Los productos personalizados o con señales de uso no aplican para cambio.",
       },
       {
         title: "Cómo solicitarlo",

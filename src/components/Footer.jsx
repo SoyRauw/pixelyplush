@@ -1,13 +1,16 @@
 import { Link } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
+import { useCategories } from "../context/CategoriesContext";
 import { buildWhatsAppUrl } from "../lib/format";
+import { RateNote } from "./PriceBs";
 
 export default function Footer() {
   const { settings } = useSettings();
+  const { categories } = useCategories();
   const year = new Date().getFullYear();
   const whatsapp = buildWhatsAppUrl(
     settings.whatsapp,
-    "¡Hola Pixel & Plush! Quiero información sobre un peluche."
+    "¡Hola Pixel & Plush! Quiero información sobre un producto."
   );
 
   return (
@@ -17,8 +20,8 @@ export default function Footer() {
           <div>
             <div className="arc-footer__brand">Pixel &amp; Plush</div>
             <p>
-              Peluches Pokémon de colección, modelos 3D/AR y envíos a toda
-              Venezuela. Abraza tu pasión, colecciona leyendas.
+              Peluches, bolsos y coleccionables para la comunidad geek y otaku.
+              Envíos a toda Venezuela.
             </p>
             <div className="arc-footer__payments">
               {(settings.payments || []).map((method) => (
@@ -32,8 +35,12 @@ export default function Footer() {
           <div>
             <div className="arc-footer__title">Tienda</div>
             <div className="arc-footer__links">
-              <Link to="/tienda">Todos los peluches</Link>
-              <Link to="/tienda?featured=1">Destacados</Link>
+              <Link to="/tienda">Todos los productos</Link>
+              {categories.map((category) => (
+                <Link key={category.id} to={`/tienda?cat=${category.slug}`}>
+                  {category.name}
+                </Link>
+              ))}
               <Link to="/tienda?has3d=1">Con 3D/AR</Link>
               <Link to="/envios">Envíos y delivery</Link>
             </div>
@@ -62,7 +69,7 @@ export default function Footer() {
               >
                 Instagram
               </a>
-              <Link to="/contacto">Ubicación URBE</Link>
+              <Link to="/contacto">Escríbenos</Link>
               <Link to="/nosotros">Sobre nosotros</Link>
             </div>
           </div>
@@ -70,7 +77,10 @@ export default function Footer() {
 
         <div className="arc-footer__bottom">
           <span>© {year} Pixel &amp; Plush · Créditos</span>
-          <span>Hecho con pixeles y peluches · Maracaibo, Venezuela</span>
+          <span className="arc-footer__rate">
+            <RateNote />
+            <span>Hecho con pixeles y coleccionables</span>
+          </span>
         </div>
       </div>
     </div>

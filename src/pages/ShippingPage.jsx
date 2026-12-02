@@ -71,7 +71,7 @@ export default function ShippingPage() {
             <div className="arc-contact-card">
               <h2>Preparación y empaque</h2>
               <p>
-                Revisamos cada peluche, lo protegemos y lo empacamos para que
+                Revisamos cada producto, lo protegemos y lo empacamos para que
                 llegue limpio y sin daños. Si es un regalo, avísanos por WhatsApp.
               </p>
             </div>

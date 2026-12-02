@@ -1200,3 +1200,306 @@
     display: none;
   }
 }
+
+/* ============================================================
+   FASE 5 — editor de productos, borradores y mayorista
+   ============================================================ */
+
+.adm-editor {
+  display: grid;
+  gap: 14px;
+}
+
+.adm-editor__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.adm-editor__title {
+  flex: 1;
+  min-width: 180px;
+}
+
+.adm-editor__title h1 {
+  margin: 2px 0 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.adm-editor__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adm-editor__body {
+  display: grid;
+  gap: 16px;
+}
+
+.adm-draft-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: #fff8e7;
+  border: 1px solid #efc56d;
+  border-radius: 10px;
+  color: #5b3a00;
+  font-size: 13px;
+}
+
+.adm-draft-notice strong {
+  display: block;
+}
+
+.adm-draft-notice span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.adm-draft-notice__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.adm-draft-pill {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #24163d;
+  color: #f0e6ff;
+  box-shadow: 0 12px 30px rgba(36, 22, 61, 0.32);
+  font-size: 12px;
+}
+
+.adm-draft-pill span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-draft-pill button {
+  border: 0;
+  background: transparent;
+  color: #cbb7e6;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.adm-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.adm-pricing-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  background: #faf7ff;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+}
+
+.adm-pricing-grid span {
+  font-size: 11px;
+  color: var(--adm-muted);
+}
+
+.adm-pricing-grid strong {
+  font-size: 16px;
+  color: var(--adm-text);
+}
+
+.adm-pricing-grid strong.is-negative {
+  color: var(--adm-red);
+}
+
+.adm-image-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-image-tile {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  padding: 4px;
+  border: 1px solid var(--adm-border);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.adm-image-tile.is-main {
+  border: 2px solid var(--adm-accent);
+}
+
+.adm-image-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.adm-image-tile button {
+  position: absolute;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+}
+
+.adm-image-tile button:nth-of-type(1) {
+  left: 3px;
+  color: var(--adm-accent);
+}
+
+.adm-image-tile button:nth-of-type(2) {
+  right: 3px;
+  color: var(--adm-red);
+}
+
+.adm-seo-preview {
+  display: grid;
+  gap: 3px;
+  padding: 14px;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.adm-seo-preview span {
+  color: #1a0dab;
+  font-size: 16px;
+}
+
+.adm-seo-preview strong {
+  color: #4d5156;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.adm-seo-preview small {
+  color: #006621;
+  font-size: 12px;
+}
+
+.adm-category-icon {
+  display: grid;
+  place-items: center;
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
+}
+
+.adm-category-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.adm-category-preview img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  padding: 4px;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.adm-price-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0 12px;
+}
+
+.adm-price-mode button {
+  padding: 6px 12px;
+  border: 1px solid var(--adm-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--adm-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.adm-price-mode button.is-active {
+  border-color: var(--adm-accent);
+  background: var(--adm-accent);
+  color: #fff;
+}
+
+.adm-price-mode span {
+  font-size: 11px;
+  color: var(--adm-muted);
+}
+
+.adm-pos__wholesale {
+  display: block;
+  margin-top: 2px;
+  color: var(--adm-accent);
+  font-size: 11px;
+}
+
+.adm-total strong small {
+  display: block;
+  margin-top: 2px;
+  color: var(--adm-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .adm-pricing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .adm-editor__head {
+    align-items: flex-start;
+  }
+
+  .adm-editor__actions {
+    width: 100%;
+  }
+
+  .adm-editor__actions .adm-btn {
+    flex: 1;
+  }
+
+  .adm-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-draft-pill {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    justify-content: space-between;
+  }
+}

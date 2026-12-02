@@ -1,18 +1,19 @@
 # Pixel & Plush
 
-Tienda online de peluches Pokémon de colección, con estética **Pixel Arcade** y panel administrativo propio.
+Tienda online de peluches, bolsos y coleccionables, con estética **Pixel Arcade** y panel administrativo propio.
 
 - **Frontend:** React 19 + Vite 7 + React Router 7.
 - **Datos:** Supabase (Postgres, Auth, Storage, RLS, RPC).
 - **Hosting:** Firebase Hosting.
 - **Diseño público:** skill `pixel-arcade-ui` (HUD arcade, marcos pixel, Press Start 2P / Pixelify Sans / VT323).
-- **Admin:** shell lavanda con sidebar morado, dashboard, pedidos, productos, inventario, POS, clientes, reportes y ajustes.
+- **Admin:** shell lavanda con sidebar morado, dashboard, pedidos, productos, categorías, inventario, POS, clientes, reportes y ajustes.
+- **Extras:** sonidos arcade sintetizados, tasa euro con respaldo manual, precios detal/mayor y modelos 3D optimizados.
 
 ## Rutas
 
 ### Tienda
 - `/` — Home tipo pantalla de título.
-- `/tienda` — Catálogo con búsqueda y filtros.
+- `/tienda` — Catálogo con búsqueda, filtros combinados y precios en Bs.
 - `/producto/:slug` — Ficha de producto con galería y 3D/AR.
 - `/checkout` — Checkout con pedido real y reserva de stock.
 - `/pedido/:code` — Confirmación y estado.
@@ -21,7 +22,7 @@ Tienda online de peluches Pokémon de colección, con estética **Pixel Arcade**
 
 ### Admin
 - `/admin` — Login.
-- `/admin?tab=dashboard|orders|pos|products|inventory|customers|reports|settings`.
+- `/admin?tab=dashboard|orders|pos|products|categories|inventory|customers|reports|settings`.
 
 ## Entorno
 
@@ -51,6 +52,7 @@ Las migraciones están en `supabase/migrations/` y se aplican en orden:
 2. `0002_orders_and_catalog.sql` — categorías, slugs, pedidos, stock, clientes, ajustes y RPCs.
 3. `0003_initial_stock_trigger.sql` — movimiento inicial al crear producto.
 4. `0004_new_users_inactive.sql` — los signups nuevos no tienen acceso al panel.
+5. `0005_categories_pricing_rate.sql` — categorías con tipo, SKU, campos de bolso, precios mayor/detal, costos privados, tasa euro y snapshot en pedidos.
 
 Las 38 compras históricas de `purchases` se migraron a `orders` como pedidos
 `manual / delivered / paid` para conservar el historial en el admin nuevo.
@@ -75,8 +77,8 @@ Alternativa: pegar cada archivo en el **SQL Editor** de Supabase, en orden.
 
 Buckets públicos de lectura:
 
-- `products` — imágenes de producto.
-- `models3d` — modelos `.glb`.
+- `products` — imágenes de producto y categorías.
+- `models3d` — modelos `.glb` optimizados (Draco + texturas WebP 1024).
 
 La escritura está restringida a `is_admin()`.
 
@@ -111,12 +113,22 @@ Variables de entorno en GitHub Actions:
 
 El deploy a Firebase usa `FIREBASE_SERVICE_ACCOUNT_PIXELYPLUSH`.
 
+## Precios y tasa
+
+- `price` es el precio de detal; el precio al mayor vive en `product_costs` y solo lo usan admin/POS.
+- La calculadora del producto usa costo + envío + flete + margen y guarda el resultado en `product_costs`.
+- La tienda consulta la tasa EUR oficial de `ve.dolarapi.com` y la muestra como **Bs/$ (tasa euro)**.
+- Si la API falla, usa la tasa manual de `site_settings.exchange_rate` o la última caché.
+- Cada pedido guarda `exchange_rate` y `total_bs` para que el histórico no cambie.
+
 ## Seguridad
 
-- RLS activo; `purchases`, `orders`, `customers` y `product_costs` no son públicos.
+- RLS activo; `purchases`, `orders`, `customers`, `product_costs` y `subscribers` no son públicos.
 - `create_order` valida stock y precios del lado servidor, con bloqueo de fila.
 - `cancel_order` repone stock.
 - `create_pos_sale` registra ventas presenciales como pagadas/entregadas.
+- El precio al mayor vive en `product_costs`, nunca en la tabla pública; la RPC lo aplica solo a POS.
+- La tasa euro se guarda como `exchange_rate` y `total_bs` en cada pedido.
 - No se usa `service_role` en el cliente.
 - Los datos de clientes solo son visibles para admin/staff autenticados.
 - Revisa periódicamente policies y logs de Supabase.

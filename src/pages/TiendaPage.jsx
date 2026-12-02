@@ -1,29 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "../components/ProductCard";
+import CatalogFilters, {
+  countActiveFilters,
+  filtersFromParams,
+  SIZE_FILTERS,
+  SORT_OPTIONS,
+} from "../components/store/CatalogFilters";
+import { useCategories } from "../context/CategoriesContext";
 import { fetchProducts } from "../lib/products";
-
-const SIZE_FILTERS = [
-  { key: "mini", label: "Mini", min: 0, max: 25 },
-  { key: "medium", label: "Mediano", min: 26, max: 45 },
-  { key: "large", label: "Grande", min: 46, max: 60 },
-  { key: "xl", label: "XL", min: 61, max: 999 },
-];
-
-const SORTS = [
-  { key: "featured", label: "Destacados" },
-  { key: "price-asc", label: "Precio: menor a mayor" },
-  { key: "price-desc", label: "Precio: mayor a menor" },
-  { key: "name", label: "Nombre A–Z" },
-  { key: "newest", label: "Más nuevos" },
-];
+import { RateNote } from "../components/PriceBs";
 
 export default function TiendaPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") || "");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const { categories } = useCategories();
+
+  const filters = useMemo(() => filtersFromParams(params), [params]);
+  const query = params.get("q") || "";
 
   useEffect(() => {
     let mounted = true;
@@ -50,7 +49,31 @@ export default function TiendaPage() {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
-    setParams(next, { replace: true });
+    setParams(next);
+  };
+
+  const applyFilters = (draft) => {
+    const next = new URLSearchParams(params);
+    ["cat", "size", "min", "max", "has3d", "sort"].forEach((key) => next.delete(key));
+    if (draft.cat?.length) next.set("cat", draft.cat.join(","));
+    if (draft.size?.length) next.set("size", draft.size.join(","));
+    if (draft.min) next.set("min", draft.min);
+    if (draft.max) next.set("max", draft.max);
+    if (draft.has3d) next.set("has3d", "1");
+    if (draft.sort && draft.sort !== "featured") next.set("sort", draft.sort);
+    setParams(next);
+  };
+
+  const removeFilter = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (key === "cat" || key === "size") {
+      const list = (next.get(key) || "").split(",").filter((item) => item && item !== value);
+      if (list.length) next.set(key, list.join(","));
+      else next.delete(key);
+    } else {
+      next.delete(key);
+    }
+    setParams(next);
   };
 
   const clearFilters = () => {
@@ -59,99 +82,142 @@ export default function TiendaPage() {
   };
 
   const filtered = useMemo(() => {
-    const q = (params.get("q") || "").trim().toLowerCase();
-    const size = params.get("size") || "";
-    const has3d = params.get("has3d") === "1";
-    const featured = params.get("featured") === "1";
-    const stock = params.get("stock") || "";
-    const sort = params.get("sort") || "featured";
-    const group = SIZE_FILTERS.find((item) => item.key === size);
+    const term = query.trim().toLowerCase();
+    const selectedCats = filters.cat;
+    const selectedSizes = filters.size
+      .map((key) => SIZE_FILTERS.find((size) => size.key === key))
+      .filter(Boolean);
+    const min = filters.min === "" ? null : Number(filters.min);
+    const max = filters.max === "" ? null : Number(filters.max);
 
     const list = products.filter((product) => {
-      const haystack = `${product.name} ${(product.types || []).join(" ")} ${product.description || ""}`.toLowerCase();
-      if (q && !haystack.includes(q)) return false;
-      if (group && (Number(product.size_cm) < group.min || Number(product.size_cm) > group.max)) return false;
-      if (has3d && !product.model_3d_url) return false;
-      if (featured && !product.featured) return false;
-      if (stock === "in" && Number(product.stock) <= 0) return false;
-      if (stock === "out" && Number(product.stock) > 0) return false;
+      const haystack = [
+        product.name,
+        product.description,
+        product.sku,
+        product.category?.name,
+        product.material,
+        product.color,
+        product.dimensions,
+        ...(product.types || []),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (term && !haystack.includes(term)) return false;
+
+      if (selectedCats.length > 0 && !selectedCats.includes(product.category?.slug)) {
+        return false;
+      }
+
+      if (selectedSizes.length > 0) {
+        if (product.category?.kind !== "plush") return false;
+        const size = Number(product.size_cm);
+        if (!size) return false;
+        const match = selectedSizes.some((group) => size >= group.min && size <= group.max);
+        if (!match) return false;
+      }
+
+      const price = Number(product.price);
+      if (min !== null && Number.isFinite(min) && price < min) return false;
+      if (max !== null && Number.isFinite(max) && price > max) return false;
+      if (filters.has3d && !product.model_3d_url) return false;
       return true;
     });
 
     return [...list].sort((a, b) => {
-      if (sort === "price-asc") return Number(a.price) - Number(b.price);
-      if (sort === "price-desc") return Number(b.price) - Number(a.price);
-      if (sort === "name") return a.name.localeCompare(b.name, "es");
-      if (sort === "newest") return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+      if (filters.sort === "price-asc") return Number(a.price) - Number(b.price);
+      if (filters.sort === "price-desc") return Number(b.price) - Number(a.price);
+      if (filters.sort === "name") return a.name.localeCompare(b.name, "es");
+      if (filters.sort === "newest") {
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+      }
       if (a.featured !== b.featured) return a.featured ? -1 : 1;
       return a.name.localeCompare(b.name, "es");
     });
-  }, [products, params]);
+  }, [products, query, filters]);
 
-  const activeFilters = ["q", "size", "has3d", "featured", "stock"].filter((key) =>
-    params.get(key)
-  ).length;
+  const selectedCategory =
+    filters.cat.length === 1
+      ? categories.find((category) => category.slug === filters.cat[0])
+      : null;
+  const heading = selectedCategory?.name || "Peluches y bolsos";
+  const activeFilters = countActiveFilters(filters, query);
+  const categoryMap = new Map(categories.map((category) => [category.slug, category]));
 
   return (
     <div className="arc-app">
       <Helmet>
-        <title>Peluches Pokémon | Pixel &amp; Plush</title>
+        <title>{`${heading} | Pixel & Plush`}</title>
         <meta
           name="description"
-          content="Explora todos los peluches Pokémon de Pixel & Plush: tamaños, modelos 3D/AR, precios y disponibilidad real."
+          content="Explora peluches, bolsos y coleccionables de Pixel & Plush: categorías, tamaños, modelos 3D/AR, precios en dólares y bolívares."
         />
         <link rel="canonical" href="https://pixelyplush.web.app/tienda" />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://pixelyplush.web.app/tienda" />
-        <meta property="og:title" content="Peluches Pokémon | Pixel & Plush" />
-        <meta property="og:description" content="Explora todos los peluches Pokémon: tamaños, modelos 3D/AR, precios y disponibilidad real." />
+        <meta property="og:title" content={`${heading} | Pixel & Plush`} />
+        <meta property="og:description" content="Peluches, bolsos y coleccionables con stock real, 3D/AR y envíos a toda Venezuela." />
         <meta property="og:image" content="https://pixelyplush.web.app/assets/pikachu.webp" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Peluches Pokémon | Pixel & Plush" />
-        <meta name="twitter:description" content="Explora todos los peluches Pokémon: tamaños, modelos 3D/AR y stock real." />
+        <meta name="twitter:title" content={`${heading} | Pixel & Plush`} />
+        <meta name="twitter:description" content="Peluches, bolsos y coleccionables con stock real, 3D/AR y envíos a toda Venezuela." />
         <meta name="twitter:image" content="https://pixelyplush.web.app/assets/pikachu.webp" />
       </Helmet>
 
       <main className="arc-main">
         <section className="arc-catalog-head">
           <div className="arc-container">
-            <div className="arc-eyebrow">▶ Pokédex de peluches</div>
-            <h1 className="arc-title arc-title--lg">Peluches Pokémon</h1>
+            <div className="arc-eyebrow">▶ Catálogo</div>
+            <h1 className="arc-title arc-title--lg">{heading}</h1>
             <p className="arc-subtitle" style={{ marginLeft: "auto", marginRight: "auto" }}>
-              Colección completa, stock real y modelos 3D/AR. Elige tu
-              compañero y revisa su ficha.
+              Peluches, bolsos y coleccionables con stock real. Combina filtros y
+              encuentra tu próxima pieza.
             </p>
           </div>
         </section>
 
         <section className="arc-container" style={{ paddingBottom: 72 }}>
-          <div className="arc-filters">
+          <div className="arc-catalog-toolbar">
             <form
-              style={{ display: "flex", gap: 10, flex: "1 1 280px" }}
+              className="arc-catalog-search"
               onSubmit={(event) => {
                 event.preventDefault();
                 setParam("q", search.trim());
               }}
             >
+              <Search size={16} aria-hidden="true" />
               <input
                 className="arc-search"
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="BUSCAR ÍTEM, TIPO O TAMAÑO..."
-                aria-label="Buscar peluches"
+                placeholder="BUSCAR PRODUCTO, CATEGORÍA O COLOR..."
+                aria-label="Buscar productos"
               />
-              <button type="submit" className="arc-btn arc-btn--sm">
+              <button type="submit" className="arc-btn arc-btn--sm" data-sound="filter">
                 Buscar
               </button>
             </form>
-            <select
-              className="arc-select"
-              aria-label="Ordenar"
-              value={params.get("sort") || "featured"}
-              onChange={(event) => setParam("sort", event.target.value)}
+
+            <button
+              type="button"
+              className={`arc-btn arc-btn--ghost arc-filter-toggle${activeFilters > 0 ? " has-filters" : ""}`}
+              onClick={() => setFilterOpen(true)}
+              data-sound="open"
             >
-              {SORTS.map((sort) => (
+              <SlidersHorizontal size={15} />
+              Filtros
+              {activeFilters > 0 && <span className="arc-filter-count">{activeFilters}</span>}
+            </button>
+
+            <select
+              className="arc-select arc-catalog-sort"
+              aria-label="Ordenar"
+              value={filters.sort}
+              onChange={(event) => setParam("sort", event.target.value === "featured" ? "" : event.target.value)}
+            >
+              {SORT_OPTIONS.map((sort) => (
                 <option key={sort.key} value={sort.key}>
                   {sort.label}
                 </option>
@@ -159,68 +225,49 @@ export default function TiendaPage() {
             </select>
           </div>
 
-          <div className="arc-chip-row" style={{ marginBottom: 18 }}>
-            <button
-              type="button"
-              className={`arc-chip${activeFilters === 0 ? " is-active" : ""}`}
-              onClick={clearFilters}
-            >
-              Todos
-            </button>
-            {SIZE_FILTERS.map((size) => (
-              <button
-                key={size.key}
-                type="button"
-                className={`arc-chip${params.get("size") === size.key ? " is-active" : ""}`}
-                onClick={() =>
-                  setParam("size", params.get("size") === size.key ? "" : size.key)
-                }
-              >
-                {size.label}
+          {(activeFilters > 0 || query) && (
+            <div className="arc-active-filters">
+              {query && (
+                <button type="button" className="arc-chip is-active" onClick={() => setParam("q", "")} data-sound="filter">
+                  “{query}” <X size={12} />
+                </button>
+              )}
+              {filters.cat.map((slug) => (
+                <button key={slug} type="button" className="arc-chip is-active" onClick={() => removeFilter("cat", slug)} data-sound="filter">
+                  {categoryMap.get(slug)?.name || slug} <X size={12} />
+                </button>
+              ))}
+              {filters.size.map((key) => (
+                <button key={key} type="button" className="arc-chip is-active" onClick={() => removeFilter("size", key)} data-sound="filter">
+                  {SIZE_FILTERS.find((size) => size.key === key)?.label || key} <X size={12} />
+                </button>
+              ))}
+              {filters.min && (
+                <button type="button" className="arc-chip is-active" onClick={() => removeFilter("min")} data-sound="filter">
+                  Desde ${filters.min} <X size={12} />
+                </button>
+              )}
+              {filters.max && (
+                <button type="button" className="arc-chip is-active" onClick={() => removeFilter("max")} data-sound="filter">
+                  Hasta ${filters.max} <X size={12} />
+                </button>
+              )}
+              {filters.has3d && (
+                <button type="button" className="arc-chip is-active" onClick={() => removeFilter("has3d")} data-sound="filter">
+                  3D/AR <X size={12} />
+                </button>
+              )}
+              <button type="button" className="arc-link-arrow" onClick={clearFilters} data-sound="filter">
+                Limpiar todo
               </button>
-            ))}
-            <button
-              type="button"
-              className={`arc-chip${params.get("has3d") === "1" ? " is-active" : ""}`}
-              onClick={() => setParam("has3d", params.get("has3d") === "1" ? "" : "1")}
-            >
-              3D/AR
-            </button>
-            <button
-              type="button"
-              className={`arc-chip${params.get("featured") === "1" ? " is-active" : ""}`}
-              onClick={() =>
-                setParam("featured", params.get("featured") === "1" ? "" : "1")
-              }
-            >
-              Destacados
-            </button>
-            <button
-              type="button"
-              className={`arc-chip${params.get("stock") === "in" ? " is-active" : ""}`}
-              onClick={() => setParam("stock", params.get("stock") === "in" ? "" : "in")}
-            >
-              Disponibles
-            </button>
-            <button
-              type="button"
-              className={`arc-chip${params.get("stock") === "out" ? " is-active" : ""}`}
-              onClick={() => setParam("stock", params.get("stock") === "out" ? "" : "out")}
-            >
-              Agotados
-            </button>
-          </div>
+            </div>
+          )}
 
           <div className="arc-results">
             <span>
-              {filtered.length} {filtered.length === 1 ? "ítem" : "ítems"} en la
-              Pokédex
+              {filtered.length} {filtered.length === 1 ? "producto" : "productos"}
             </span>
-            {activeFilters > 0 && (
-              <button type="button" className="arc-link-arrow" onClick={clearFilters}>
-                Limpiar filtros
-              </button>
-            )}
+            <RateNote />
           </div>
 
           {loading ? (
@@ -232,9 +279,9 @@ export default function TiendaPage() {
           ) : filtered.length === 0 ? (
             <div className="arc-empty">
               <div className="arc-empty__icon" aria-hidden="true">▣</div>
-              <h3>No encontramos ese ítem</h3>
-              <p>Prueba con otro nombre, tamaño o limpia los filtros.</p>
-              <button type="button" className="arc-btn arc-btn--sm" onClick={clearFilters}>
+              <h3>No encontramos ese producto</h3>
+              <p>Prueba con otra categoría, tamaño o limpia los filtros.</p>
+              <button type="button" className="arc-btn arc-btn--sm" onClick={clearFilters} data-sound="filter">
                 Ver todo
               </button>
             </div>
@@ -247,6 +294,15 @@ export default function TiendaPage() {
           )}
         </section>
       </main>
+
+      <CatalogFilters
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        categories={categories}
+        products={products}
+        value={filters}
+        onApply={applyFilters}
+      />
     </div>
   );
 }

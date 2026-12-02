@@ -4,6 +4,9 @@ import { HelmetProvider } from "react-helmet-async";
 import ScrollToTop from "./components/ScrollToTop";
 import PublicLayout from "./layouts/PublicLayout";
 import { SettingsProvider } from "./context/SettingsContext";
+import { RateProvider } from "./context/RateContext";
+import { CategoriesProvider } from "./context/CategoriesContext";
+import { SoundProvider } from "./context/SoundContext";
 import HomePage from "./pages/HomePage";
 import TiendaPage from "./pages/TiendaPage";
 import ProductPage from "./pages/ProductPage";
@@ -22,40 +25,46 @@ function App() {
   return (
     <HelmetProvider>
       <SettingsProvider>
-        <BrowserRouter>
-          <ScrollToTop />
-          <Routes>
-            <Route element={<PublicLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/tienda" element={<TiendaPage />} />
-              <Route path="/producto/:slug" element={<ProductPage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/pedido/:code" element={<OrderConfirmationPage />} />
-              <Route path="/envios" element={<ShippingPage />} />
-              <Route path="/nosotros" element={<AboutPage />} />
-              <Route path="/contacto" element={<ContactPage />} />
-              <Route path="/faq" element={<FAQPage />} />
-              <Route path="/privacidad" element={<LegalPage type="privacy" />} />
-              <Route path="/terminos" element={<LegalPage type="terms" />} />
-              <Route path="/devoluciones" element={<LegalPage type="returns" />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-            <Route
-              path="/admin"
-              element={
-                <Suspense
-                  fallback={
-                    <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f7f2fb", color: "#24163d", fontFamily: "DM Sans, sans-serif" }}>
-                      Cargando panel...
-                    </div>
-                  }
-                >
-                  <AdminPage />
-                </Suspense>
-              }
-            />
-          </Routes>
-        </BrowserRouter>
+        <RateProvider>
+          <BrowserRouter>
+            <SoundProvider>
+              <CategoriesProvider>
+                <ScrollToTop />
+                <Routes>
+                  <Route element={<PublicLayout />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/tienda" element={<TiendaPage />} />
+                    <Route path="/producto/:slug" element={<ProductPage />} />
+                    <Route path="/checkout" element={<CheckoutPage />} />
+                    <Route path="/pedido/:code" element={<OrderConfirmationPage />} />
+                    <Route path="/envios" element={<ShippingPage />} />
+                    <Route path="/nosotros" element={<AboutPage />} />
+                    <Route path="/contacto" element={<ContactPage />} />
+                    <Route path="/faq" element={<FAQPage />} />
+                    <Route path="/privacidad" element={<LegalPage type="privacy" />} />
+                    <Route path="/terminos" element={<LegalPage type="terms" />} />
+                    <Route path="/devoluciones" element={<LegalPage type="returns" />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Route>
+                  <Route
+                    path="/admin"
+                    element={
+                      <Suspense
+                        fallback={
+                          <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f7f2fb", color: "#24163d", fontFamily: "DM Sans, sans-serif" }}>
+                            Cargando panel...
+                          </div>
+                        }
+                      >
+                        <AdminPage />
+                      </Suspense>
+                    }
+                  />
+                </Routes>
+              </CategoriesProvider>
+            </SoundProvider>
+          </BrowserRouter>
+        </RateProvider>
       </SettingsProvider>
     </HelmetProvider>
   );

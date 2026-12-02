@@ -1,5 +1,5 @@
 const STEPS = [
-  ["Nivel 1", "Elige tu peluche", "Filtra por tamaño o abre la ficha y revisa el stock real."],
+  ["Nivel 1", "Elige tu producto", "Filtra por categoría o tamaño, abre la ficha y revisa el stock real."],
   ["Nivel 2", "Confirma por WhatsApp", "Envíanos tu pedido con nombre completo y ciudad de destino."],
   ["Nivel 3", "Coordina el pago", "Pago Móvil, Zelle, Binance, efectivo o transferencia."],
   ["Nivel 4", "¡Logro desbloqueado!", "Te enviamos la guía o coordinamos el delivery en Maracaibo."],

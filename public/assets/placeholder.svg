@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">
+  <rect width="640" height="640" fill="#241338"/>
+  <g stroke="#3d2262" stroke-width="2">
+    <path d="M0 80h640M0 160h640M0 240h640M0 320h640M0 400h640M0 480h640M0 560h640"/>
+    <path d="M80 0v640M160 0v640M240 0v640M320 0v640M400 0v640M480 0v640M560 0v640"/>
+  </g>
+  <rect x="184" y="184" width="272" height="272" fill="#321a52" stroke="#6a43a8" stroke-width="8"/>
+  <g fill="#ffd23f">
+    <rect x="232" y="248" width="32" height="32"/><rect x="296" y="248" width="32" height="32"/><rect x="360" y="248" width="32" height="32"/>
+    <rect x="232" y="312" width="32" height="32"/><rect x="360" y="312" width="32" height="32"/>
+    <rect x="232" y="376" width="160" height="24"/>
+  </g>
+  <text x="320" y="500" fill="#d4bfec" font-family="monospace" font-size="26" text-anchor="middle" letter-spacing="6">PIXEL &amp; PLUSH</text>
+</svg>

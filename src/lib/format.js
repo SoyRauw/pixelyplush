@@ -1,3 +1,5 @@
+import { formatBs, formatRate } from "./rate.js";
+
 export const formatMoney = (value) => {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "$0.00";
@@ -23,7 +25,29 @@ export const formatPokedex = (number) =>
   number ? `N.º ${String(number).padStart(3, "0")}` : "ÍTEM";
 
 export const formatTypes = (types) =>
-  Array.isArray(types) && types.length > 0 ? types.join(" · ") : "POKÉMON";
+  Array.isArray(types) && types.length > 0 ? types.join(" · ") : "COLECCIÓN";
+
+export const formatWeight = (grams) => {
+  const value = Number(grams);
+  if (!value) return "";
+  return value >= 1000 ? `${(value / 1000).toFixed(2)} kg` : `${value} g`;
+};
+
+export const formatProductMeta = (product) => {
+  if (!product) return "";
+  if (product.category?.kind === "plush") {
+    return [formatPokedex(product.pokedex_number), formatSize(product.size_cm)]
+      .filter((item) => item && item !== "—")
+      .join(" · ");
+  }
+  return [
+    product.category?.name || "Producto",
+    product.material,
+    product.color,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+};
 
 export const stockSegments = (stock) => {
   const safe = Math.max(0, Number(stock) || 0);
@@ -53,6 +77,13 @@ export const buildOrderMessage = (settings, order) => {
     "",
     `Subtotal: ${formatMoney(order?.subtotal)}`,
     `Total: ${formatMoney(order?.total)}`,
+    ...(order?.total_bs
+      ? [
+          `Total en Bs: ${formatBs(order.total_bs)}${
+            order?.exchange_rate ? ` (tasa euro ${formatRate(order.exchange_rate)} Bs/$)` : ""
+          }`,
+        ]
+      : []),
     "",
     "¿Me confirman disponibilidad y envío?",
   ];

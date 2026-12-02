@@ -1,4 +1,5 @@
 import { buildOrderMessage, buildWhatsAppUrl, formatDate, formatMoney } from "../lib/format";
+import { formatBs, formatRate } from "../lib/rate";
 
 export const ORDER_STATUS = {
   pending: { label: "Pendiente", className: "adm-badge--amber" },
@@ -69,6 +70,8 @@ export function printOrderReceipt(order, settings) {
       <div><strong>Estado:</strong> ${orderStatus(order.status).label} · ${paymentStatus(order.payment_status).label}</div>
       <table>${rows}</table>
       <div class="total"><span>Total</span><span>${formatMoney(order.total)}</span></div>
+      ${order.total_bs ? `<div class="total" style="font-size:13px;color:#6b5a83"><span>Total en Bs</span><span>${formatBs(order.total_bs)}</span></div>` : ""}
+      ${order.exchange_rate ? `<div class="muted" style="font-size:11px;text-align:right">Tasa euro: ${formatRate(order.exchange_rate)} Bs/$</div>` : ""}
       <div class="foot">
         ${settings?.whatsapp ? `WhatsApp: ${settings.whatsapp} · ` : ""}${settings?.instagram ? `@${settings.instagram}` : ""}<br />
         Gracias por tu compra.

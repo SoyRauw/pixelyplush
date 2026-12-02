@@ -6,7 +6,7 @@ import { buildWhatsAppUrl } from "../lib/format";
 const QUESTIONS = [
   {
     q: "¿Cómo hago un pedido?",
-    a: "Elige tus peluches, agrégalos a la mochila y finaliza el pedido. Te daremos un código y podrás confirmar por WhatsApp. También puedes escribirnos directamente si prefieres.",
+    a: "Elige tus productos, agrégalos a la mochila y finaliza el pedido. Te daremos un código y podrás confirmar por WhatsApp. También puedes escribirnos directamente si prefieres.",
   },
   {
     q: "¿Cómo se calcula el envío?",
@@ -17,11 +17,11 @@ const QUESTIONS = [
     a: "Pago Móvil, Zelle, Binance, efectivo y transferencia. Al confirmar el pedido coordinamos el método y los datos exactos.",
   },
   {
-    q: "¿Los peluches son nuevos?",
-    a: "Sí. Todos los peluches que publicamos son nuevos y se revisan antes de empacarse. Si ves un detalle en la ficha, escríbenos antes de comprar.",
+    q: "¿Los productos son nuevos?",
+    a: "Sí. Todos los productos que publicamos son nuevos y se revisan antes de empacarse. Si ves un detalle en la ficha, escríbenos antes de comprar.",
   },
   {
-    q: "¿Puedo ver el peluche en 3D?",
+    q: "¿Puedo ver el producto en 3D?",
     a: "Los ítems con el badge 3D/AR tienen un visor interactivo en su ficha. En móvil compatible también puedes probar la vista de realidad aumentada.",
   },
   {
@@ -29,8 +29,8 @@ const QUESTIONS = [
     a: "Sí, si el producto está sin uso y conserva su empaque. Escríbenos dentro de las primeras 48 horas después de recibirlo. Revisa la política de devoluciones para el detalle.",
   },
   {
-    q: "¿Puedo pedir un peluche que no está en la tienda?",
-    a: "Escríbenos por WhatsApp con el personaje y tamaño que buscas. Si podemos conseguirlo, te avisamos con precio y tiempo estimado.",
+    q: "¿Puedo pedir un producto que no está en la tienda?",
+    a: "Escríbenos por WhatsApp con el personaje, modelo o tamaño que buscas. Si podemos conseguirlo, te avisamos con precio y tiempo estimado.",
   },
 ];
 
@@ -58,7 +58,7 @@ export default function FAQPage() {
             <div className="arc-eyebrow">▶ Centro de ayuda</div>
             <h1 className="arc-title arc-title--lg">Preguntas frecuentes</h1>
             <p className="arc-subtitle" style={{ marginLeft: "auto", marginRight: "auto" }}>
-              Lo que suele preguntar un entrenador antes de elegir.
+              Lo que suele preguntar un cliente antes de elegir.
             </p>
           </div>
 

@@ -21,6 +21,8 @@ export default function HomeSizes({ products }) {
     [products]
   );
 
+  if (products.length === 0) return null;
+
   return (
     <section className="arc-section">
       <div className="arc-container">

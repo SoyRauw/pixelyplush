@@ -107,6 +107,11 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
 
   const selectedCategory = categories.find((category) => category.id === form.category_id);
   const kind = selectedCategory?.kind || "plush";
+  const displaySku = currentId
+    ? form.sku || "—"
+    : selectedCategory
+      ? `${selectedCategory.sku_prefix || "GEN"}-#### (automático)`
+      : "Automático";
 
   useEffect(() => {
     let active = true;
@@ -364,7 +369,11 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
 
   const restoreDraft = () => {
     if (!pendingDraft) return;
-    setForm({ ...EMPTY_FORM, ...pendingDraft.form });
+    setForm((prev) => ({
+      ...EMPTY_FORM,
+      ...pendingDraft.form,
+      sku: prev.sku || pendingDraft.form.sku || "",
+    }));
     setPendingDraft(null);
     setDraftSavedAt(new Date(pendingDraft.savedAt));
     setDirty(true);
@@ -419,7 +428,6 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
     const payload = {
       name: form.name.trim(),
       slug,
-      sku: form.sku.trim() || `PP-${Date.now().toString(36).toUpperCase().slice(-6)}`,
       description: form.description.trim(),
       category_id: form.category_id,
       price,
@@ -450,14 +458,14 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
     let savedId = currentId;
     const productQuery = savedId
       ? supabase.from("plushies").update(payload).eq("id", savedId)
-      : supabase.from("plushies").insert([payload]).select("id").single();
+      : supabase.from("plushies").insert([payload]).select("id, sku").single();
     const { data: savedProduct, error: saveError } = await productQuery;
 
     if (saveError) {
       setSaving(false);
       setError(
         saveError.code === "23505"
-          ? "Ese slug o SKU ya existe. Cambia uno de los dos."
+          ? "Ese slug ya existe. Cambia el nombre o el slug."
           : saveError.message || "No se pudo guardar el producto."
       );
       return;
@@ -466,6 +474,9 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
     if (!savedId) {
       savedId = savedProduct.id;
       setCurrentId(savedId);
+      if (savedProduct.sku) {
+        setForm((prev) => ({ ...prev, sku: savedProduct.sku }));
+      }
       clearProductDraft(userId, null);
     }
 
@@ -577,7 +588,10 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
               <div className="adm-form__row">
                 <div className="adm-field">
                   <label className="adm-label">SKU</label>
-                  <input className="adm-input" value={form.sku} onChange={update("sku")} placeholder="PP-0001" />
+                  <input className="adm-input" value={displaySku} readOnly />
+                  <span className="adm-table__meta">
+                    Se genera automáticamente al guardar según la categoría.
+                  </span>
                 </div>
                 <div className="adm-field">
                   <label className="adm-label">Categoría *</label>

@@ -17,10 +17,25 @@ export const slugify = (value) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
+export const suggestSkuPrefix = (name = "", kind = "plush") => {
+  const clean = String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+  if (clean.length >= 3) return clean.slice(0, 3);
+  if (kind === "bag") return "BOL";
+  if (kind === "other") return "ACC";
+  return "PEL";
+};
+
 export async function fetchCategories({ publicOnly = true } = {}) {
+  const fields = publicOnly
+    ? "id, name, slug, kind, description, image_url, active, sort_order"
+    : "id, name, slug, kind, description, image_url, active, sort_order, sku_prefix, next_sku_seq";
   let query = supabase
     .from("categories")
-    .select("id, name, slug, kind, description, image_url, active, sort_order")
+    .select(fields)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 

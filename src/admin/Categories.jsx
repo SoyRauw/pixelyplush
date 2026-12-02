@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Edit2, FolderTree, Plus, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { CATEGORY_KINDS, categoryKindLabel, fetchCategories, slugify } from "../lib/categories";
+import { CATEGORY_KINDS, categoryKindLabel, fetchCategories, slugify, suggestSkuPrefix } from "../lib/categories";
 import { compressImage } from "../lib/images";
 
 const EMPTY = {
@@ -12,6 +12,7 @@ const EMPTY = {
   image_url: "",
   sort_order: 0,
   active: true,
+  sku_prefix: "PEL",
 };
 
 export default function Categories() {
@@ -61,7 +62,7 @@ export default function Categories() {
 
   const openNew = () => {
     setEditingId(null);
-    setForm({ ...EMPTY, sort_order: categories.length + 1 });
+    setForm({ ...EMPTY, sort_order: categories.length + 1, sku_prefix: suggestSkuPrefix("", "plush") });
     setError("");
     setMessage("");
     setDrawer(true);
@@ -77,6 +78,7 @@ export default function Categories() {
       image_url: category.image_url || "",
       sort_order: category.sort_order ?? 0,
       active: category.active !== false,
+      sku_prefix: category.sku_prefix || suggestSkuPrefix(category.name, category.kind),
     });
     setError("");
     setMessage("");
@@ -87,7 +89,19 @@ export default function Categories() {
     const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
     setForm((prev) => {
       const next = { ...prev, [field]: value };
+      if (field === "sku_prefix") {
+        next.sku_prefix = String(value).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+      }
       if (field === "name" && !editingId && !prev.slug) next.slug = slugify(value);
+      if (!editingId && (field === "name" || field === "kind")) {
+        const previousSuggestion = suggestSkuPrefix(prev.name, prev.kind);
+        if (!prev.sku_prefix || prev.sku_prefix === previousSuggestion) {
+          next.sku_prefix = suggestSkuPrefix(
+            field === "name" ? value : next.name,
+            field === "kind" ? value : next.kind
+          );
+        }
+      }
       return next;
     });
   };
@@ -123,6 +137,11 @@ export default function Categories() {
       setError("El nombre es obligatorio.");
       return;
     }
+    const prefix = String(form.sku_prefix || "").trim().toUpperCase();
+    if (!/^[A-Z0-9]{2,6}$/.test(prefix)) {
+      setError("El prefijo SKU debe tener entre 2 y 6 letras o números.");
+      return;
+    }
     setSaving(true);
     const payload = {
       name: form.name.trim(),
@@ -132,6 +151,7 @@ export default function Categories() {
       image_url: form.image_url || null,
       sort_order: Number(form.sort_order) || 0,
       active: Boolean(form.active),
+      sku_prefix: prefix,
     };
     const query = editingId
       ? supabase.from("categories").update(payload).eq("id", editingId)
@@ -141,7 +161,7 @@ export default function Categories() {
     if (saveError) {
       setError(
         saveError.code === "23505"
-          ? "Ese slug ya existe. Usa otro."
+          ? "Ese slug o prefijo SKU ya existe. Usa otro."
           : saveError.message || "No se pudo guardar la categoría."
       );
       return;
@@ -198,6 +218,7 @@ export default function Categories() {
                 <tr>
                   <th>Categoría</th>
                   <th>Tipo</th>
+                  <th>Próximo SKU</th>
                   <th>Productos</th>
                   <th>Orden</th>
                   <th>Estado</th>
@@ -223,6 +244,11 @@ export default function Categories() {
                       </div>
                     </td>
                     <td><span className="adm-badge adm-badge--purple">{categoryKindLabel(category.kind)}</span></td>
+                    <td>
+                      <span className="adm-table__meta">
+                        {category.sku_prefix || "GEN"}-{String(category.next_sku_seq || 1).padStart(4, "0")}
+                      </span>
+                    </td>
                     <td>{counts[category.id] || 0}</td>
                     <td>{category.sort_order}</td>
                     <td>
@@ -287,8 +313,33 @@ export default function Categories() {
                         </select>
                       </div>
                       <div className="adm-field">
+                        <label className="adm-label">Prefijo SKU</label>
+                        <input
+                          className="adm-input"
+                          value={form.sku_prefix}
+                          onChange={update("sku_prefix")}
+                          placeholder="PEL"
+                          maxLength={6}
+                        />
+                        <span className="adm-table__meta">
+                          Se usa para SKU automáticos. No renombra los existentes.
+                        </span>
+                      </div>
+                    </div>
+                    <div className="adm-form__row">
+                      <div className="adm-field">
                         <label className="adm-label">Orden</label>
                         <input className="adm-input" type="number" min="0" value={form.sort_order} onChange={update("sort_order")} />
+                      </div>
+                      <div className="adm-field">
+                        <label className="adm-label">Próximo SKU</label>
+                        <input
+                          className="adm-input"
+                          readOnly
+                          value={`${form.sku_prefix || "GEN"}-${String(
+                            categories.find((category) => category.id === editingId)?.next_sku_seq || 1
+                          ).padStart(4, "0")}`}
+                        />
                       </div>
                     </div>
                     <div className="adm-field">

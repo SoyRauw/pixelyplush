@@ -9,6 +9,7 @@ Aplica en orden:
 3. `0003_initial_stock_trigger.sql`
 4. `0004_new_users_inactive.sql`
 5. `0005_categories_pricing_rate.sql`
+6. `0006_auto_sku_by_category.sql`
 
 Con Supabase CLI:
 
@@ -18,8 +19,8 @@ npx supabase db push --db-url "$SUPABASE_DB_URL"
 
 ## Reglas clave
 
-- `plushies`: lectura pública solo de activos; escritura `is_admin()`.
-- `categories`: lectura pública solo de activas; escritura `is_admin()`.
+- `categories`: lectura pública solo de activas; escritura `is_admin()`. Incluye prefijo y secuencia de SKU.
+- `plushies`: lectura pública solo de activos; escritura `is_admin()`. El SKU se autogenera por categoría.
 - `purchases`: legado, solo admin.
 - `orders`, `order_items`, `customers`, `stock_movements`, `order_events`: solo staff/admin.
 - `product_costs`: costos, margen y precio al mayor; solo staff/admin.

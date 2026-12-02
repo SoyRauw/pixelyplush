@@ -53,6 +53,7 @@ Las migraciones están en `supabase/migrations/` y se aplican en orden:
 3. `0003_initial_stock_trigger.sql` — movimiento inicial al crear producto.
 4. `0004_new_users_inactive.sql` — los signups nuevos no tienen acceso al panel.
 5. `0005_categories_pricing_rate.sql` — categorías con tipo, SKU, campos de bolso, precios mayor/detal, costos privados, tasa euro y snapshot en pedidos.
+6. `0006_auto_sku_by_category.sql` — SKU automático por categoría (`PEL-0001`, `BOL-0001`) con secuencia atómica.
 
 Las 38 compras históricas de `purchases` se migraron a `orders` como pedidos
 `manual / delivered / paid` para conservar el historial en el admin nuevo.
@@ -116,6 +117,7 @@ El deploy a Firebase usa `FIREBASE_SERVICE_ACCOUNT_PIXELYPLUSH`.
 ## Precios y tasa
 
 - `price` es el precio de detal; el precio al mayor vive en `product_costs` y solo lo usan admin/POS.
+- El SKU se genera automáticamente por categoría (`PEL-0020`, `BOL-0001`) con una secuencia atómica; no se edita a mano.
 - La calculadora del producto usa costo + envío + flete + margen y guarda el resultado en `product_costs`.
 - La tienda consulta la tasa EUR oficial de `ve.dolarapi.com` y la muestra como **Bs/$ (tasa euro)**.
 - Si la API falla, usa la tasa manual de `site_settings.exchange_rate` o la última caché.

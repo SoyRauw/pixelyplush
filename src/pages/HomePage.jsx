@@ -1,126 +1,140 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
-import Carousel from '../components/Carousel';
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import Carousel from "../components/Carousel";
+import HomeHero from "../components/store/HomeHero";
+import HomeStatusStrip from "../components/store/HomeStatusStrip";
+import HomeFeatured from "../components/store/HomeFeatured";
+import HomeSizes from "../components/store/HomeSizes";
+import HomeSpotlight from "../components/store/HomeSpotlight";
+import HomeQuest from "../components/store/HomeQuest";
+import HomeLore from "../components/store/HomeLore";
+import HomeNewsletter from "../components/store/HomeNewsletter";
+import { useSettings } from "../context/SettingsContext";
+import { fetchProducts } from "../lib/products";
+import { buildWhatsAppUrl } from "../lib/format";
 
-function HomePage() {
-  const [email, setEmail] = useState('');
+export default function HomePage() {
+  const { settings } = useSettings();
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    alert(`¡Genial! Hemos recibido tu correo: ${email}`);
-    setEmail('');
-  };
+  useEffect(() => {
+    let mounted = true;
+    fetchProducts()
+      .then((data) => {
+        if (mounted) setProducts(data);
+      })
+      .catch(() => {
+        if (mounted) setProducts([]);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const featured = useMemo(() => {
+    const marked = products.filter((product) => product.featured);
+    return (marked.length >= 4 ? marked : products).slice(0, 8);
+  }, [products]);
+
+  const spotlight = useMemo(
+    () =>
+      products.find(
+        (product) => product.model_3d_url && Number(product.stock) > 0
+      ) || products[0],
+    [products]
+  );
+
+  const pikachu = useMemo(
+    () => products.find((product) => product.slug === "pikachu-25cm"),
+    [products]
+  );
+
+  const whatsappUrl = buildWhatsAppUrl(
+    settings.whatsapp,
+    "¡Hola Pixel & Plush! Quiero información sobre un peluche."
+  );
 
   return (
-    <div className="home-page">
+    <div className="arc-app">
       <Helmet>
-        <title>Inicio | Pixel & Plush</title>
-        <meta name="description" content="Bienvenido a Pixel & Plush. Explora nuestra increíble colección de peluches Pokémon y descubre la adrenalina de nuestra zona CyberGaming." />
+        <title>Pixel &amp; Plush | Peluches Pokémon de colección</title>
+        <meta
+          name="description"
+          content="Peluches Pokémon de colección, modelos 3D/AR y envíos a toda Venezuela. Colecciona, regala y abraza tu pasión."
+        />
+        <link rel="canonical" href="https://pixelyplush.web.app/" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://pixelyplush.web.app/" />
+        <meta property="og:title" content="Pixel & Plush | Peluches Pokémon de colección" />
+        <meta property="og:description" content="Peluches Pokémon de colección, modelos 3D/AR y envíos a toda Venezuela." />
+        <meta property="og:image" content="https://pixelyplush.web.app/assets/pikachu.webp" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Pixel & Plush | Peluches Pokémon de colección" />
+        <meta name="twitter:description" content="Peluches Pokémon de colección, modelos 3D/AR y envíos a toda Venezuela." />
+        <meta name="twitter:image" content="https://pixelyplush.web.app/assets/pikachu.webp" />
       </Helmet>
-      
-      {/* ZONA POKEMON */}
-      <div className="pokemon-zone">
-        {/* Hero */}
-        <section className="hero">
-          <h1>Abraza tu pasión Gamer en Pixel &amp; Plush</h1>
-          <p>
-            Tu tienda de peluches Pokémon y Anime online, hecha para la comunidad geek.
-            ¡Colecciona, regala y triunfa!
-          </p>
-          <br />
-          <Link to="/tienda" className="btn">Explorar Tienda</Link>
-        </section>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "Organization",
+                name: "Pixel & Plush",
+                url: "https://pixelyplush.web.app/",
+                logo: "https://pixelyplush.web.app/favicon.svg",
+                sameAs: [`https://www.instagram.com/${settings.instagram || "pixelxplush"}/`],
+              },
+              {
+                "@type": "WebSite",
+                name: "Pixel & Plush",
+                url: "https://pixelyplush.web.app/",
+              },
+            ],
+          }),
+        }}
+      />
 
-        {/* Propuesta de Valor */}
-        <section className="section-container">
-          <div className="about-box about-box--split">
-            <div className="about-box__video">
-              <video autoPlay muted loop playsInline>
-                <source src="/assets/pikavid.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <div className="about-box__content">
-              <h2 className="section-title">¿Quienes Somos?</h2>
-              <p>
-                Somos una tienda online dedicada a la comunidad gamer y otaku.
-                Ofrecemos peluches Pokémon y Anime premium para coleccionistas
-                y fanáticos de todo el mundo.
-              </p>
+      <main className="arc-main">
+        <HomeHero
+          settings={settings}
+          productCount={products.length}
+          pikachuSlug={pikachu?.slug}
+        />
+        <HomeStatusStrip />
 
-              <a
-                href="https://www.instagram.com/pixelxplush/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="footer-social-link"
-                aria-label="Instagram"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                </svg>
-                <span>@pixelxplush</span>
-              </a>
+        <section className="arc-section">
+          <div className="arc-container">
+            <div className="arc-section-head">
+              <div>
+                <div className="arc-eyebrow">▶ Selección de personaje</div>
+                <h2 className="arc-title">Elige tu compañero</h2>
+                <p className="arc-subtitle">
+                  Desliza, compara y encuentra el peluche que se siente como
+                  tuyo.
+                </p>
+              </div>
+              <Link to="/tienda" className="arc-link-arrow">
+                Ver todos los ítems
+              </Link>
             </div>
+            <Carousel />
           </div>
         </section>
 
-        {/* Carrusel */}
-        <section className="section-container" id="carrusel-peluches">
-          <h2 className="section-title">Nuestros Peluches</h2>
-          <Carousel />
-          <br /><br />
-          <Link to="/tienda" className="btn btn-outline">Ver Catálogo Completo</Link>
-        </section>
-      </div>
-
-      {/* CONTACTO */}
-      <section className="section-container contact-section">
-        <h2 className="section-title">¡Contáctanos!</h2>
-        <p style={{ marginBottom: '30px', fontSize: '1.1rem', maxWidth: '600px', marginLeft: 'auto', marginRight: 'auto' }}>
-          ¿Tienes alguna pregunta o quieres hacer un pedido especial? ¡Estamos para ayudarte!
-        </p>
-
-        <div className="newsletter">
-          <form id="subscribeForm" onSubmit={handleSubscribe}>
-            <input
-              type="email"
-              id="emailInput"
-              placeholder="Tu correo de entrenador..."
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <br />
-            <button type="submit" className="btn">Suscribirme</button>
-          </form>
-        </div>
-        <br /><br />
-        <div style={{ textAlign: 'center' }}>
-          <a
-            href="https://wa.me/584120445559?text=Hola%20Pixel%20%26%20Plush!%20Quiero%20Este%20Pokemon..."
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-whatsapp"
-            style={{ display: 'inline-block', width: 'fit-content', padding: '15px 40px' }}
-          >
-            💬 Escríbenos por WhatsApp
-          </a>
-        </div>
-      </section>
-      </div>
+        <HomeFeatured products={featured} loading={loading} />
+        <HomeSizes products={products} />
+        <HomeSpotlight product={spotlight} />
+        <HomeQuest whatsappUrl={whatsappUrl} />
+        <HomeLore settings={settings} />
+        <HomeNewsletter />
+      </main>
+    </div>
   );
 }
-
-export default HomePage;

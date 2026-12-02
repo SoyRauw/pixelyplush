@@ -11,6 +11,15 @@ node_modules
 dist
 dist-ssr
 *.local
+.firebase/
+
+# Entorno local y credenciales de migración
+.env
+.env.local
+.env.*.local
+.env.migration.local
+!.env.example
+
 
 # Editor directories and files
 .vscode/*

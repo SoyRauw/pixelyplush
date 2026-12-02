@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /checkout
+Disallow: /pedido/
 
 Sitemap: https://pixelyplush.web.app/sitemap.xml

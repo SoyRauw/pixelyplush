@@ -1,9 +1,8 @@
-import imageCompression from 'browser-image-compression';
-
 export const MAX_IMAGE_SIZE_MB = 5;
 export const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
 
 export const compressImage = async (file) => {
+  const { default: imageCompression } = await import('browser-image-compression');
   const options = {
     maxWidthOrHeight: 1200,
     useWebWorker: true,

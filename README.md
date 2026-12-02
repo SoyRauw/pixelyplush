@@ -1,16 +1,126 @@
-# React + Vite
+# Pixel & Plush
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Tienda online de peluches Pokémon de colección, con estética **Pixel Arcade** y panel administrativo propio.
 
-Currently, two official plugins are available:
+- **Frontend:** React 19 + Vite 7 + React Router 7.
+- **Datos:** Supabase (Postgres, Auth, Storage, RLS, RPC).
+- **Hosting:** Firebase Hosting.
+- **Diseño público:** skill `pixel-arcade-ui` (HUD arcade, marcos pixel, Press Start 2P / Pixelify Sans / VT323).
+- **Admin:** shell lavanda con sidebar morado, dashboard, pedidos, productos, inventario, POS, clientes, reportes y ajustes.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Rutas
 
-## React Compiler
+### Tienda
+- `/` — Home tipo pantalla de título.
+- `/tienda` — Catálogo con búsqueda y filtros.
+- `/producto/:slug` — Ficha de producto con galería y 3D/AR.
+- `/checkout` — Checkout con pedido real y reserva de stock.
+- `/pedido/:code` — Confirmación y estado.
+- `/envios`, `/nosotros`, `/contacto`, `/faq`, `/privacidad`, `/terminos`, `/devoluciones`.
+- `*` — 404.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Admin
+- `/admin` — Login.
+- `/admin?tab=dashboard|orders|pos|products|inventory|customers|reports|settings`.
 
-## Expanding the ESLint configuration
+## Entorno
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Crea `.env.local` (no se versiona) o usa las variables del proyecto:
+
+```env
+VITE_SUPABASE_URL=https://TU_PROYECTO.supabase.co
+VITE_SUPABASE_ANON_KEY=TU_ANON_KEY
+VITE_SITE_URL=https://pixelyplush.web.app
+```
+
+La `anon key` es pública por diseño. La seguridad real vive en RLS y RPCs, no en esconder la clave.
+
+Para migraciones locales existe `.env.migration.local` con:
+
+```env
+SUPABASE_DB_URL=postgresql://postgres.TU_PROYECTO:TU_PASSWORD@REGION.pooler.supabase.com:5432/postgres
+```
+
+Ese archivo está ignorado por Git y no debe compartirse. Usa **Session pooler (5432)**, no Transaction pooler (6543), para DDL.
+
+## Base de datos
+
+Las migraciones están en `supabase/migrations/` y se aplican en orden:
+
+1. `0001_security_hotfix.sql` — RLS, perfiles, roles, Storage, bloqueo de `purchases`.
+2. `0002_orders_and_catalog.sql` — categorías, slugs, pedidos, stock, clientes, ajustes y RPCs.
+3. `0003_initial_stock_trigger.sql` — movimiento inicial al crear producto.
+4. `0004_new_users_inactive.sql` — los signups nuevos no tienen acceso al panel.
+
+Las 38 compras históricas de `purchases` se migraron a `orders` como pedidos
+`manual / delivered / paid` para conservar el historial en el admin nuevo.
+La tabla `purchases` queda como archivo solo-admin; no se muestra en la tienda
+ni se usa para pedidos nuevos.
+
+Aplicación recomendada (CLI de Supabase):
+
+```bash
+npx supabase db push --db-url "$SUPABASE_DB_URL"
+```
+
+Alternativa: pegar cada archivo en el **SQL Editor** de Supabase, en orden.
+
+### Auth
+
+- Desactivar **Allow new users to sign up** en Supabase → Authentication.
+- El único usuario existente debe tener un perfil `admin` en `public.profiles`.
+- Los usuarios nuevos del trigger quedan inactivos; actívalos manualmente solo si son staff.
+
+### Storage
+
+Buckets públicos de lectura:
+
+- `products` — imágenes de producto.
+- `models3d` — modelos `.glb`.
+
+La escritura está restringida a `is_admin()`.
+
+## Scripts
+
+```bash
+npm install
+npm run dev        # desarrollo
+npm run lint       # ESLint
+npm run build      # build de producción
+npm run prerender  # genera HTML estático, sitemap, robots y spa.html
+npm run deploy     # firebase deploy --only hosting
+```
+
+`prerender` requiere Chrome/Edge instalado (usa `playwright-core`). En CI se puede usar Chrome del runner o instalar Chromium con Playwright.
+
+## Deploy
+
+`firebase.json` usa `cleanUrls` y rewrite a `/spa.html`. El flujo de GitHub Actions debe:
+
+1. `npm ci`
+2. `npm run lint`
+3. `npm run build`
+4. `npm run prerender`
+5. deploy a Firebase Hosting.
+
+Variables de entorno en GitHub Actions:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_SITE_URL`
+
+El deploy a Firebase usa `FIREBASE_SERVICE_ACCOUNT_PIXELYPLUSH`.
+
+## Seguridad
+
+- RLS activo; `purchases`, `orders`, `customers` y `product_costs` no son públicos.
+- `create_order` valida stock y precios del lado servidor, con bloqueo de fila.
+- `cancel_order` repone stock.
+- `create_pos_sale` registra ventas presenciales como pagadas/entregadas.
+- No se usa `service_role` en el cliente.
+- Los datos de clientes solo son visibles para admin/staff autenticados.
+- Revisa periódicamente policies y logs de Supabase.
+
+## Diseño
+
+La guía de diseño está en `pixel-arcade-ui.skill` (ZIP con `SKILL.md`, `arcade.css` y `hud-mapping.md`). El sistema público vive en `src/styles/arcade.css`; el admin en `src/styles/admin.css`.

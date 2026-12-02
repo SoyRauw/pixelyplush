@@ -1,87 +1,115 @@
-import { useState, useEffect, useRef } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import { useSettings } from "../context/SettingsContext";
+import { buildWhatsAppUrl } from "../lib/format";
+import PixelIcon from "./ui/PixelIcon";
 
-function Header() {
+const NAV_ITEMS = [
+  { to: "/", label: "Inicio", end: true },
+  { to: "/tienda", label: "Peluches" },
+  { to: "/envios", label: "Envíos" },
+  { to: "/nosotros", label: "Nosotros" },
+  { to: "/contacto", label: "Contacto" },
+];
+
+export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { cartCount, toggleSidebar } = useCart();
-  const navigate = useNavigate();
-  const headerRef = useRef(null);
+  const { settings } = useSettings();
+  const location = useLocation();
 
-  // Medir la altura real del header para alinear el contenido debajo
   useEffect(() => {
-    const header = headerRef.current;
-    if (!header) return;
+    setMenuOpen(false);
+  }, [location.pathname]);
 
-    const setHeaderHeight = () => {
-      const height = header.getBoundingClientRect().height;
-      document.documentElement.style.setProperty('--header-height', `${height}px`);
-    };
-
-    setHeaderHeight();
-
-    const observer = new ResizeObserver(setHeaderHeight);
-    observer.observe(header);
-
-    return () => observer.disconnect();
-  }, []);
-
-  // Atajo secreto Ctrl+Shift+A para abrir el panel de admin
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.ctrlKey && e.shiftKey && e.key === 'A') {
-        navigate('/admin');
-        setMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate]);
+  const whatsappUrl = buildWhatsAppUrl(
+    settings.whatsapp,
+    "¡Hola Pixel & Plush! Quiero información sobre un peluche."
+  );
 
   return (
-    <header ref={headerRef}>
-      <div className="logo">Pixel &amp; Plush</div>
-      <nav>
-        <div
-          className="menu-toggle"
-          id="mobile-menu"
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-        <ul id="nav-list" className={menuOpen ? 'active' : ''}>
-          <li>
-            <NavLink to="/" end className={({ isActive }) => isActive ? 'active' : ''} onClick={() => setMenuOpen(false)}>
-              Inicio
-            </NavLink>
-          </li>
-          <li>
-            <NavLink to="/nosotros" className={({ isActive }) => isActive ? 'active' : ''} onClick={() => setMenuOpen(false)}>
-              Envíos
-            </NavLink>
-          </li>
-          <li>
-            <NavLink to="/tienda" className={({ isActive }) => isActive ? 'active' : ''} onClick={() => setMenuOpen(false)}>
-              Peluches
-            </NavLink>
-          </li>
-          <li>
-            <NavLink to="/contacto" className={({ isActive }) => isActive ? 'active' : ''} onClick={() => setMenuOpen(false)}>
-              Contacto
-            </NavLink>
-          </li>
-          <li>
-            <button className="cart-icon-btn" onClick={toggleSidebar}>
-              🛒
-              {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+    <>
+      <div className="arc-hud">
+        <div className="arc-hud__inner">
+          <Link to="/" className="arc-logo" aria-label="Pixel & Plush — inicio">
+            <span className="arc-logo__mark" aria-hidden="true">P</span>
+            <span>Pixel &amp; Plush</span>
+          </Link>
+
+          <nav
+            className={`arc-hud__nav${menuOpen ? " is-open" : ""}`}
+            id="arc-main-nav"
+            aria-label="Navegación principal"
+          >
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `arc-hud__link${isActive ? " is-active" : ""}`
+                }
+                onClick={() => setMenuOpen(false)}
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="arc-hud__actions">
+            <Link to="/tienda" className="arc-icon-btn" aria-label="Buscar peluches">
+              <PixelIcon name="search" size={18} />
+            </Link>
+            <button
+              type="button"
+              className="arc-cart-btn"
+              onClick={toggleSidebar}
+              aria-label={`Abrir mochila, ${cartCount} artículos`}
+            >
+              <PixelIcon name="backpack" size={18} />
+              <span>Mochila</span>
+              {cartCount > 0 && <span className="arc-cart-count">{cartCount}</span>}
             </button>
-          </li>
-        </ul>
+            <button
+              type="button"
+              className="arc-hud__toggle"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={menuOpen}
+              aria-controls="arc-main-nav"
+            >
+              <PixelIcon name={menuOpen ? "close" : "menu"} size={20} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <nav className="arc-mobile-nav" aria-label="Navegación móvil">
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => (isActive ? "is-active" : "")}
+        >
+          <PixelIcon name="star" size={17} className="arc-mobile-nav__icon" />
+          <span>Inicio</span>
+        </NavLink>
+        <NavLink
+          to="/tienda"
+          className={({ isActive }) => (isActive ? "is-active" : "")}
+        >
+          <PixelIcon name="pokeball" size={17} className="arc-mobile-nav__icon" />
+          <span>Tienda</span>
+        </NavLink>
+        <button type="button" onClick={toggleSidebar}>
+          <PixelIcon name="backpack" size={17} className="arc-mobile-nav__icon" />
+          <span>Mochila{cartCount > 0 ? ` ${cartCount}` : ""}</span>
+        </button>
+        <a href={whatsappUrl} target="_blank" rel="noreferrer">
+          <PixelIcon name="heart" size={17} className="arc-mobile-nav__icon" />
+          <span>WhatsApp</span>
+        </a>
       </nav>
-    </header>
+    </>
   );
 }
-
-export default Header;

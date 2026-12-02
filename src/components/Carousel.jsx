@@ -1,108 +1,164 @@
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
-import { supabase } from '../lib/supabase';
-import { getMainImage } from '../lib/images';
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { fetchFeaturedProducts, fetchProducts } from "../lib/products";
+import { getMainImage } from "../lib/images";
+import { formatMoney, formatPokedex, formatSize } from "../lib/format";
+import HpBar from "./store/HpBar";
+import PixelIcon from "./ui/PixelIcon";
 
-function Carousel() {
-  const [carouselIndex, setCarouselIndex] = useState(0);
-  const [plushies, setPlushies] = useState([]);
+export default function Carousel() {
+  const [products, setProducts] = useState([]);
+  const [active, setActive] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const trackRef = useRef(null);
   const cardRefs = useRef([]);
-  const { addToCart } = useCart();
-  const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchPlushies = async () => {
-      const { data, error } = await supabase
-        .from('plushies')
-        .select('*')
-        .gt('stock', 0)
-        .order('name', { ascending: true });
-      if (!error && data) {
-        setPlushies(data);
+    let mounted = true;
+    const load = async () => {
+      try {
+        const featured = await fetchFeaturedProducts(10);
+        const list = featured.length >= 3 ? featured : await fetchProducts();
+        if (mounted) setProducts(list);
+      } catch {
+        if (mounted) setProducts([]);
+      } finally {
+        if (mounted) setLoading(false);
       }
     };
-    fetchPlushies();
+    load();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const total = plushies.length;
+  const scrollToCard = (index) => {
+    const card = cardRefs.current[index];
+    const track = trackRef.current;
+    if (!card || !track) return;
+    const left = card.offsetLeft - track.offsetLeft - 4;
+    track.scrollTo({ left, behavior: "smooth" });
+    setActive(index);
+  };
 
-  useEffect(() => {
-    if (total === 0) return;
-    cardRefs.current.forEach((card, idx) => {
+  const move = (direction) => {
+    if (products.length === 0) return;
+    const next = Math.min(Math.max(0, active + direction), products.length - 1);
+    scrollToCard(next);
+  };
+
+  const handleScroll = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    const center = track.scrollLeft + track.clientWidth / 2;
+    let closest = 0;
+    let min = Infinity;
+    cardRefs.current.forEach((card, index) => {
       if (!card) return;
-
-      let offset = idx - carouselIndex;
-
-      // Lógica circular infinita
-      if (offset > total / 2) offset -= total;
-      if (offset < -total / 2) offset += total;
-
-      const absOffset = Math.abs(offset);
-      const translateX = offset * 180;
-      const translateZ = -absOffset * 150;
-      const rotateY = offset * -10;
-      const scale = Math.max(0.6, 1 - absOffset * 0.1);
-      const opacity = Math.max(0.3, 1 - absOffset * 0.3);
-
-      card.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`;
-      card.style.opacity = opacity.toString();
-      card.style.zIndex = String(100 - absOffset * 10);
-
-      if (offset === 0) {
-        card.classList.add('active-card');
-        card.style.pointerEvents = 'auto';
-      } else {
-        card.classList.remove('active-card');
-        card.style.pointerEvents = 'none';
+      const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+      const distance = Math.abs(cardCenter - center);
+      if (distance < min) {
+        min = distance;
+        closest = index;
       }
     });
-  }, [carouselIndex, total]);
-
-  const moveCarousel = (direction) => {
-    setCarouselIndex((prev) => (prev + direction + total) % total);
+    setActive(closest);
   };
 
-  const handleCardClick = (item) => {
-    navigate('/tienda', { state: { selectedPlushieId: item.id } });
-  };
-
-  const handleButtonClick = (e, item) => {
-    e.stopPropagation();
-    addToCart(item);
-  };
-
-  return (
-    <div className="carousel-wrapper">
-      <button className="carousel-btn prev" onClick={() => moveCarousel(-1)}>❮</button>
-      <div className="carousel-track" id="track">
-        {plushies.map((item, idx) => (
-          <div
-            key={idx}
-            className="carousel-card"
-            ref={(el) => (cardRefs.current[idx] = el)}
-          >
-            <div className="card" onClick={() => handleCardClick(item)}>
-              <img src={getMainImage(item)} alt={item.name} className="product-image" />
-              <h3>{item.name}</h3>
-              <div className="price">{item.price_text}</div>
-              <div style={{ fontSize: '0.85rem', color: '#888', marginBottom: '15px' }}>
-                Quedan {item.stock} en stock
-              </div>
-              <button
-                className="btn"
-                onClick={(e) => handleButtonClick(e, item)}
-                disabled={item.stock === 0}
-              >
-                {item.stock === 0 ? 'Agotado' : '¡YO TE ELIJO!'}
-              </button>
-            </div>
-          </div>
+  if (loading) {
+    return (
+      <div className="arc-character-track">
+        {[1, 2, 3].map((item) => (
+          <div className="arc-skeleton arc-character-card" key={item} />
         ))}
       </div>
-      <button className="carousel-btn next" onClick={() => moveCarousel(1)}>❯</button>
+    );
+  }
+
+  if (products.length === 0) return null;
+
+  return (
+    <div className="arc-character-select">
+      <div
+        className="arc-character-track"
+        ref={trackRef}
+        onScroll={handleScroll}
+        aria-label="Selecciona tu peluche"
+      >
+        {products.map((product, index) => (
+          <article
+            className={`arc-character-card${index === active ? " is-active" : ""}`}
+            key={product.id}
+            ref={(element) => {
+              cardRefs.current[index] = element;
+            }}
+          >
+            <Link to={`/producto/${product.slug}`} aria-label={`Ver ${product.name}`}>
+              <div style={{ position: "relative" }}>
+                <div className="arc-product-card__badges">
+                  <span>
+                    {product.model_3d_url && (
+                      <span className="arc-badge arc-badge--cyan">3D/AR</span>
+                    )}
+                  </span>
+                  <span>
+                    {Number(product.stock) === 1 && (
+                      <span className="arc-badge arc-badge--danger">¡Último!</span>
+                    )}
+                  </span>
+                </div>
+                <img
+                  src={getMainImage(product)}
+                  alt={product.name}
+                  className="arc-character-card__image"
+                  loading={index < 3 ? "eager" : "lazy"}
+                  decoding="async"
+                  onError={(event) => {
+                    event.currentTarget.src = "/assets/pikachu.webp";
+                  }}
+                />
+              </div>
+              <div className="arc-character-card__dex" style={{ marginTop: 10 }}>
+                {formatPokedex(product.pokedex_number)} · {formatSize(product.size_cm)}
+              </div>
+              <div className="arc-character-card__name">{product.name}</div>
+              <div className="arc-character-card__meta">
+                <div>
+                  <HpBar stock={product.stock} />
+                  <div className="arc-character-card__price">
+                    {formatMoney(product.price)}
+                  </div>
+                </div>
+                <span className="arc-badge arc-badge--cyan">Ver ítem</span>
+              </div>
+            </Link>
+          </article>
+        ))}
+      </div>
+
+      <div className="arc-carousel-controls">
+        <button
+          type="button"
+          className="arc-carousel-arrow"
+          onClick={() => move(-1)}
+          disabled={active === 0}
+          aria-label="Anterior"
+        >
+          <PixelIcon name="arrowLeft" size={18} />
+        </button>
+        <span className="arc-carousel-index">
+          {String(active + 1).padStart(2, "0")} / {String(products.length).padStart(2, "0")}
+        </span>
+        <button
+          type="button"
+          className="arc-carousel-arrow"
+          onClick={() => move(1)}
+          disabled={active === products.length - 1}
+          aria-label="Siguiente"
+        >
+          <PixelIcon name="arrowRight" size={18} />
+        </button>
+      </div>
     </div>
   );
 }
-
-export default Carousel;

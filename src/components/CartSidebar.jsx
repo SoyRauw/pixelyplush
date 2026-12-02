@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useCart } from '../context/CartContext';
-import { supabase } from '../lib/supabase';
-import { getMainImage } from '../lib/images';
+import { useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import { getMainImage } from "../lib/images";
+import { formatMoney, formatSize } from "../lib/format";
 
-function CartSidebar() {
+export default function CartSidebar() {
   const {
     isSidebarOpen,
     setIsSidebarOpen,
@@ -12,94 +13,142 @@ function CartSidebar() {
     decreaseQuantity,
     removeFromCart,
     cartTotal,
-    clearCart
+    cartCount,
   } = useCart();
-  const [isProcessing, setIsProcessing] = useState(false);
+  const navigate = useNavigate();
+  const closeRef = useRef(null);
 
-  const handleCheckout = async () => {
-    setIsProcessing(true);
-    
-    const phoneNumber = '584120445559'; // Número proporcionado por el usuario
-    
-    let message = '¡Hola! 👾 Me gustaría hacer un pedido en Pixel & Plush:\n\n';
-    
-    cartItems.forEach((item) => {
-      // Usamos item.price_text si viene de supabase, o item.price si es fallback
-      const priceStr = item.price_text || item.price || '$0.00';
-      message += `▪️ ${item.quantity}x ${item.name} (${priceStr})\n`;
-    });
-    
-    message += `\n*Total a Pagar: $${cartTotal.toFixed(2)}*\n\n¿Podrían confirmarme la disponibilidad?`;
-
-    const encodedMessage = encodeURIComponent(message);
-    window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`, '_blank');
-    setIsProcessing(false);
-  };
+  useEffect(() => {
+    if (!isSidebarOpen) return undefined;
+    const handleKey = (event) => {
+      if (event.key === "Escape") setIsSidebarOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKey);
+    closeRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [isSidebarOpen, setIsSidebarOpen]);
 
   if (!isSidebarOpen) return null;
 
+  const goCheckout = () => {
+    setIsSidebarOpen(false);
+    navigate("/checkout");
+  };
+
   return (
     <>
-      {/* Fondo oscuro detrás del panel */}
-      <div className="cart-overlay" onClick={() => setIsSidebarOpen(false)}></div>
-      
-      {/* Panel en sí */}
-      <div className="cart-sidebar">
-        <div className="cart-header">
-          <h2>🛒 Tu Pedido</h2>
-          <button className="cart-close" onClick={() => setIsSidebarOpen(false)}>✖</button>
+      <div
+        className="arc-cart-overlay"
+        onClick={() => setIsSidebarOpen(false)}
+        aria-hidden="true"
+      />
+      <aside
+        className="arc-cart"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tu mochila de pedido"
+      >
+        <div className="arc-cart__header">
+          <h2 className="arc-cart__title">
+            Inventario {cartCount > 0 ? `· ${cartCount}` : ""}
+          </h2>
+          <button
+            type="button"
+            className="arc-cart__close"
+            onClick={() => setIsSidebarOpen(false)}
+            ref={closeRef}
+            aria-label="Cerrar mochila"
+          >
+            ✕
+          </button>
         </div>
 
-        <div className="cart-items">
+        <div className="arc-cart__items">
           {cartItems.length === 0 ? (
-            <p className="cart-empty-msg">Tu carrito está vacío.</p>
+            <div className="arc-empty">
+              <div className="arc-empty__icon" aria-hidden="true">▣</div>
+              <h3>Mochila vacía</h3>
+              <p>Todavía no has elegido tu compañero.</p>
+              <Link
+                to="/tienda"
+                className="arc-btn arc-btn--sm"
+                onClick={() => setIsSidebarOpen(false)}
+              >
+                Ir a la tienda
+              </Link>
+            </div>
           ) : (
-            cartItems.map((item, index) => (
-              <div key={index} className="cart-item">
-                <img src={getMainImage(item)} alt={item.name} className="cart-item-img" />
-                <div className="cart-item-details">
-                  <h4>{item.name}</h4>
-                  <p className="cart-item-price">{item.price_text || item.price}</p>
-                  
-                  <div className="cart-item-actions">
-                    <button onClick={() => decreaseQuantity(item.name)}>-</button>
+            cartItems.map((item) => (
+              <div className="arc-cart__item" key={item.id}>
+                <img src={getMainImage(item)} alt={item.name} />
+                <div>
+                  <div className="arc-cart__item-name">{item.name}</div>
+                  <div className="arc-cart__item-meta">
+                    {formatSize(item.size_cm)} · {formatMoney(item.price)} c/u
+                  </div>
+                  <div className="arc-qty">
+                    <button
+                      type="button"
+                      onClick={() => decreaseQuantity(item.id)}
+                      aria-label={`Quitar una unidad de ${item.name}`}
+                    >
+                      −
+                    </button>
                     <span>{item.quantity}</span>
                     <button
+                      type="button"
                       onClick={() => addToCart(item)}
-                      disabled={item.quantity >= item.stock}
-                      title={item.quantity >= item.stock ? 'Stock máximo alcanzado' : ''}
-                    >+</button>
+                      disabled={item.quantity >= Number(item.stock || 0)}
+                      aria-label={`Agregar una unidad de ${item.name}`}
+                    >
+                      +
+                    </button>
                   </div>
-                  {item.quantity >= item.stock && (
-                    <p style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '4px' }}>
+                  {item.quantity >= Number(item.stock || 0) && (
+                    <div className="arc-cart__item-meta" style={{ color: "#ff8fa0" }}>
                       Máximo disponible: {item.stock}
-                    </p>
+                    </div>
                   )}
+                  <div className="arc-cart__item-price">
+                    {formatMoney(Number(item.price) * item.quantity)}
+                  </div>
                 </div>
-                <button className="cart-item-remove" onClick={() => removeFromCart(item.name)}>
-                  🗑️
+                <button
+                  type="button"
+                  className="arc-cart__remove"
+                  onClick={() => removeFromCart(item.id)}
+                  aria-label={`Eliminar ${item.name}`}
+                >
+                  ✕
                 </button>
               </div>
             ))
           )}
         </div>
 
-        <div className="cart-footer">
-          <div className="cart-total">
-            <span>Total:</span>
-            <span>${cartTotal.toFixed(2)}</span>
+        <div className="arc-cart__footer">
+          <div className="arc-cart__total">
+            <span>Total</span>
+            <strong>{formatMoney(cartTotal)}</strong>
           </div>
-          <button 
-            className="btn btn-whatsapp" 
-            onClick={handleCheckout}
-            disabled={cartItems.length === 0 || isProcessing}
+          <button
+            type="button"
+            className="arc-btn arc-btn--block"
+            disabled={cartItems.length === 0}
+            onClick={goCheckout}
           >
-            {isProcessing ? 'Procesando...' : 'Comprar vía WhatsApp 📱'}
+            Finalizar pedido
           </button>
+          <p className="arc-cart__note">
+            El envío se coordina al confirmar tu pedido por WhatsApp.
+          </p>
         </div>
-      </div>
+      </aside>
     </>
   );
 }
-
-export default CartSidebar;

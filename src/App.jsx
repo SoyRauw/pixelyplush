@@ -1,37 +1,62 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { HelmetProvider } from 'react-helmet-async';
-import Header from './components/Header';
-import Footer from './components/Footer';
-import ScrollToTop from './components/ScrollToTop';
-import HomePage from './pages/HomePage';
-import NosotrosPage from './pages/NosotrosPage';
-import TiendaPage from './pages/TiendaPage';
-import ContactoPage from './pages/ContactoPage';
-import LeaderboardPage from './pages/LeaderboardPage';
-import AdminPage from './pages/AdminPage';
-import CartSidebar from './components/CartSidebar';
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { HelmetProvider } from "react-helmet-async";
+import ScrollToTop from "./components/ScrollToTop";
+import PublicLayout from "./layouts/PublicLayout";
+import { SettingsProvider } from "./context/SettingsContext";
+import HomePage from "./pages/HomePage";
+import TiendaPage from "./pages/TiendaPage";
+import ProductPage from "./pages/ProductPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import OrderConfirmationPage from "./pages/OrderConfirmationPage";
+import ShippingPage from "./pages/ShippingPage";
+import AboutPage from "./pages/AboutPage";
+import ContactPage from "./pages/ContactPage";
+import FAQPage from "./pages/FAQPage";
+import LegalPage from "./pages/LegalPage";
+import NotFoundPage from "./pages/NotFoundPage";
+
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 
 function App() {
   return (
     <HelmetProvider>
-      <BrowserRouter>
-        <ScrollToTop />
-        <div className="app-layout">
-          <Header />
-          <CartSidebar />
-          <div className="page-content">
-            <Routes>
+      <SettingsProvider>
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            <Route element={<PublicLayout />}>
               <Route path="/" element={<HomePage />} />
-              <Route path="/nosotros" element={<NosotrosPage />} />
               <Route path="/tienda" element={<TiendaPage />} />
-              <Route path="/contacto" element={<ContactoPage />} />
-              <Route path="/leaderboard" element={<LeaderboardPage />} />
-              <Route path="/admin" element={<AdminPage />} />
-            </Routes>
-          </div>
-          <Footer />
-        </div>
-      </BrowserRouter>
+              <Route path="/producto/:slug" element={<ProductPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/pedido/:code" element={<OrderConfirmationPage />} />
+              <Route path="/envios" element={<ShippingPage />} />
+              <Route path="/nosotros" element={<AboutPage />} />
+              <Route path="/contacto" element={<ContactPage />} />
+              <Route path="/faq" element={<FAQPage />} />
+              <Route path="/privacidad" element={<LegalPage type="privacy" />} />
+              <Route path="/terminos" element={<LegalPage type="terms" />} />
+              <Route path="/devoluciones" element={<LegalPage type="returns" />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+            <Route
+              path="/admin"
+              element={
+                <Suspense
+                  fallback={
+                    <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f7f2fb", color: "#24163d", fontFamily: "DM Sans, sans-serif" }}>
+                      Cargando panel...
+                    </div>
+                  }
+                >
+                  <AdminPage />
+                </Suspense>
+              }
+            />
+          </Routes>
+        </BrowserRouter>
+      </SettingsProvider>
     </HelmetProvider>
   );
 }

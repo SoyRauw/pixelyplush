@@ -1,77 +1,88 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 const CartContext = createContext();
+
+const STORAGE_KEY = "px_cart_v2";
+
+const readCart = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => item && item.id && Number(item.price) >= 0);
+  } catch {
+    return [];
+  }
+};
 
 export const useCart = () => useContext(CartContext);
 
 export const CartProvider = ({ children }) => {
-  const [cartItems, setCartItems] = useState(() => {
-    // Intentar recuperar del storage local si lo deseas, o iniciar vacío:
-    const savedCart = localStorage.getItem('px_cart');
-    return savedCart ? JSON.parse(savedCart) : [];
-  });
-
+  const [cartItems, setCartItems] = useState(readCart);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem('px_cart', JSON.stringify(cartItems));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // El carrito sigue en memoria si el navegador bloquea storage.
+    }
   }, [cartItems]);
 
   const addToCart = (product) => {
+    if (!product?.id) return;
+    const maxStock = Number(product.stock) || 0;
+    if (maxStock <= 0) return;
+
     setCartItems((prev) => {
-      const existing = prev.find((item) => item.name === product.name);
+      const existing = prev.find((item) => item.id === product.id);
       if (existing) {
-        // No agregar más si ya se alcanzó el stock disponible
-        if (existing.quantity >= product.stock) return prev;
+        if (existing.quantity >= maxStock) return prev;
         return prev.map((item) =>
-          item.name === product.name
-            ? { ...item, quantity: item.quantity + 1 }
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + 1, stock: maxStock }
             : item
         );
       }
       return [...prev, { ...product, quantity: 1 }];
     });
-    setIsSidebarOpen(true); // Abrir sidebar automáticamente al añadir
+    setIsSidebarOpen(true);
   };
 
-  const removeFromCart = (productName) => {
-    setCartItems((prev) => prev.filter((item) => item.name !== productName));
+  const removeFromCart = (id) => {
+    setCartItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const decreaseQuantity = (productName) => {
+  const decreaseQuantity = (id) => {
     setCartItems((prev) => {
-      const existing = prev.find((item) => item.name === productName);
-      if (existing && existing.quantity > 1) {
+      const existing = prev.find((item) => item.id === id);
+      if (!existing) return prev;
+      if (existing.quantity > 1) {
         return prev.map((item) =>
-          item.name === productName
-            ? { ...item, quantity: item.quantity - 1 }
-            : item
+          item.id === id ? { ...item, quantity: item.quantity - 1 } : item
         );
-      } else {
-        return prev.filter((item) => item.name !== productName);
       }
+      return prev.filter((item) => item.id !== id);
     });
   };
 
   const clearCart = () => setCartItems([]);
-
   const toggleSidebar = () => setIsSidebarOpen((prev) => !prev);
 
-  // Calcula el total interpretando el string "$15.00", "$5.00/hr" o usando item.price número directo
-  const cartTotal = cartItems.reduce((total, item) => {
-    let numericPrice = 0;
-    if (typeof item.price === 'number') {
-        numericPrice = item.price;
-    } else if (typeof item.price === 'string') {
-        // Remover símbolos y letras (como "$", "/hr")
-        numericPrice = parseFloat(item.price.replace(/[^0-9.]/g, ''));
-    } else if (typeof item.price_text === 'string') {
-        numericPrice = parseFloat(item.price_text.replace(/[^0-9.]/g, ''));
-    }
-    return total + ((isNaN(numericPrice) ? 0 : numericPrice) * item.quantity);
-  }, 0);
+  const cartTotal = useMemo(
+    () =>
+      cartItems.reduce(
+        (total, item) => total + Number(item.price || 0) * Number(item.quantity || 0),
+        0
+      ),
+    [cartItems]
+  );
 
-  const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  const cartCount = useMemo(
+    () => cartItems.reduce((total, item) => total + Number(item.quantity || 0), 0),
+    [cartItems]
+  );
 
   return (
     <CartContext.Provider

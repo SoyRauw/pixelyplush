@@ -14,8 +14,18 @@ export default function Reports() {
   const [startDate, setStartDate] = useState(startOfMonth());
   const [endDate, setEndDate] = useState(today());
   const [orders, setOrders] = useState([]);
+  const [subscribers, setSubscribers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    supabase
+      .from("subscribers")
+      .select("email, source, created_at")
+      .order("created_at", { ascending: false })
+      .limit(1000)
+      .then(({ data }) => setSubscribers(data || []));
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -68,6 +78,17 @@ export default function Reports() {
       maxTop: Math.max(1, ...[...topMap.values()].map((item) => item.quantity)),
     };
   }, [orders]);
+
+  const exportSubscribers = () => {
+    downloadCsv(
+      "pixelplush-suscriptores.csv",
+      subscribers.map((subscriber) => ({
+        correo: subscriber.email,
+        origen: subscriber.source,
+        fecha: formatDate(subscriber.created_at),
+      }))
+    );
+  };
 
   const exportReport = () => {
     const rows = stats.valid.map((order) => ({
@@ -152,6 +173,40 @@ export default function Reports() {
               ))}
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="adm-grid adm-grid--2">
+        <div className="adm-card">
+          <div className="adm-card__head">
+            <div>
+              <div className="adm-card__title">Suscriptores del newsletter</div>
+              <div className="adm-table__meta">{subscribers.length} correos guardados</div>
+            </div>
+            <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" onClick={exportSubscribers} disabled={subscribers.length === 0}>
+              <Download size={12} /> Exportar
+            </button>
+          </div>
+          {subscribers.length === 0 ? (
+            <div className="adm-empty"><p>Aún no hay correos suscritos.</p></div>
+          ) : (
+            <div style={{ display: "grid", gap: 8 }}>
+              {subscribers.slice(0, 8).map((subscriber) => (
+                <div key={subscriber.email} className="adm-order-line">
+                  <span>{subscriber.email}</span>
+                  <span className="adm-table__meta">{formatDate(subscriber.created_at)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="adm-card">
+          <div className="adm-card__head"><div className="adm-card__title">Notas del reporte</div></div>
+          <p className="adm-table__meta" style={{ fontSize: 12, lineHeight: 1.7 }}>
+            Los pedidos cancelados no se incluyen en ingresos ni unidades.
+            Las compras históricas migradas aparecen como <strong>manual / delivered</strong>.
+            El CSV de ventas incluye cliente, total, pago y origen.
+          </p>
         </div>
       </div>
 

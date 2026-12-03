@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { Volume2, VolumeX } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useSettings } from "../context/SettingsContext";
@@ -16,15 +15,9 @@ const NAV_ITEMS = [
 ];
 
 export default function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const { cartCount, toggleSidebar } = useCart();
   const { settings } = useSettings();
   const { enabled: soundEnabled, toggle: toggleSound } = useSound();
-  const location = useLocation();
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
 
   const whatsappUrl = buildWhatsAppUrl(
     settings.whatsapp,
@@ -40,11 +33,7 @@ export default function Header() {
             <span>Pixel &amp; Plush</span>
           </Link>
 
-          <nav
-            className={`arc-hud__nav${menuOpen ? " is-open" : ""}`}
-            id="arc-main-nav"
-            aria-label="Navegación principal"
-          >
+          <nav className="arc-hud__nav" aria-label="Navegación principal">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -53,7 +42,6 @@ export default function Header() {
                 className={({ isActive }) =>
                   `arc-hud__link${isActive ? " is-active" : ""}`
                 }
-                onClick={() => setMenuOpen(false)}
               >
                 {item.label}
               </NavLink>
@@ -84,16 +72,6 @@ export default function Header() {
               <span>Mochila</span>
               {cartCount > 0 && <span className="arc-cart-count">{cartCount}</span>}
             </button>
-            <button
-              type="button"
-              className="arc-hud__toggle"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
-              aria-expanded={menuOpen}
-              aria-controls="arc-main-nav"
-            >
-              <PixelIcon name={menuOpen ? "close" : "menu"} size={20} />
-            </button>
           </div>
         </div>
       </div>
@@ -113,6 +91,13 @@ export default function Header() {
         >
           <PixelIcon name="pokeball" size={17} className="arc-mobile-nav__icon" />
           <span>Tienda</span>
+        </NavLink>
+        <NavLink
+          to="/envios"
+          className={({ isActive }) => (isActive ? "is-active" : "")}
+        >
+          <PixelIcon name="truck" size={17} className="arc-mobile-nav__icon" />
+          <span>Envíos</span>
         </NavLink>
         <button type="button" onClick={toggleSidebar}>
           <PixelIcon name="backpack" size={17} className="arc-mobile-nav__icon" />

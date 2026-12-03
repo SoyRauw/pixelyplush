@@ -10,6 +10,7 @@ import {
 import HpBar from "./store/HpBar";
 import PixelIcon from "./ui/PixelIcon";
 import BsPrice from "./PriceBs";
+import Model3DViewer from "./Model3DViewer";
 
 function usePerView() {
   const query = "(min-width: 900px)";
@@ -34,6 +35,24 @@ export default function Carousel() {
   const [loading, setLoading] = useState(true);
   const perView = usePerView();
   const touchStart = useRef(null);
+  const sectionRef = useRef(null);
+  const [inView, setInView] = useState(false);
+  const [modelEnabled, setModelEnabled] = useState(false);
+  const [failedModelId, setFailedModelId] = useState(null);
+  const reducedMotion = useMemo(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    []
+  );
+  const slowConnection = useMemo(() => {
+    if (typeof navigator === "undefined") return false;
+    const connection = navigator.connection;
+    return Boolean(
+      connection?.saveData ||
+        ["slow-2g", "2g"].includes(connection?.effectiveType)
+    );
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -60,6 +79,29 @@ export default function Carousel() {
       return Math.min(current, products.length - 1);
     });
   }, [products.length]);
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: "160px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loading, products.length]);
+
+  useEffect(() => {
+    if (!inView || reducedMotion || slowConnection) return undefined;
+    const timer = window.setTimeout(() => setModelEnabled(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [inView, reducedMotion, slowConnection]);
 
   const visible = useMemo(() => {
     if (products.length === 0) return [];
@@ -102,7 +144,7 @@ export default function Carousel() {
   if (products.length === 0) return null;
 
   return (
-    <div className="arc-character-select">
+    <div className="arc-character-select" ref={sectionRef}>
       <div
         className={`arc-character-window arc-character-window--${perView}`}
         onTouchStart={onTouchStart}
@@ -110,13 +152,19 @@ export default function Carousel() {
       >
         {visible.map((product, position) => {
           const isActive = perView === 1 ? true : position === 1;
+          const show3d =
+            isActive &&
+            Boolean(product.model_3d_url) &&
+            modelEnabled &&
+            inView &&
+            failedModelId !== product.id;
           return (
             <article
               className={`arc-character-card${isActive ? " is-active" : " is-side"}`}
               key={`${product.id}-${position}`}
             >
               <Link to={`/producto/${product.slug}`} aria-label={`Ver ${product.name}`}>
-                <div className="arc-character-card__frame">
+                <div className={`arc-character-card__frame${show3d ? " arc-character-card__frame--stage" : ""}`}>
                   <div className="arc-product-card__badges">
                     <span>
                       {product.model_3d_url && (
@@ -129,16 +177,40 @@ export default function Carousel() {
                       )}
                     </span>
                   </div>
-                  <img
-                    src={getMainImage(product)}
-                    alt={product.name}
-                    className="arc-character-card__image"
-                    loading={isActive ? "eager" : "lazy"}
-                    decoding="async"
-                    onError={(event) => {
-                      event.currentTarget.src = "/assets/placeholder.svg";
-                    }}
-                  />
+                  {show3d ? (
+                    <div
+                      className="arc-character-card__viewer"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }}
+                    >
+                      <Model3DViewer
+                        key={product.id}
+                        src={product.model_3d_url}
+                        alt={`Modelo 3D de ${product.name}`}
+                        poster={getMainImage(product)}
+                        ar={false}
+                        interactive
+                        autoRotate={!reducedMotion}
+                        rotationPerSecond="16deg"
+                        disableZoom
+                        className="arc-character-card__model"
+                        onError={() => setFailedModelId(product.id)}
+                      />
+                    </div>
+                  ) : (
+                    <img
+                      src={getMainImage(product)}
+                      alt={product.name}
+                      className="arc-character-card__image"
+                      loading={isActive ? "eager" : "lazy"}
+                      decoding="async"
+                      onError={(event) => {
+                        event.currentTarget.src = "/assets/placeholder.svg";
+                      }}
+                    />
+                  )}
                   <span className="arc-character-card__scan" aria-hidden="true" />
                 </div>
                 <div className="arc-character-card__dex" style={{ marginTop: 10 }}>

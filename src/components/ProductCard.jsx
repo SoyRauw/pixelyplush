@@ -33,7 +33,18 @@ export default function ProductCard({ product, priority = false }) {
       />
 
       <div className="arc-product-card__image-wrap">
-        <div className="arc-product-card__badges">
+        <img
+          src={image}
+          alt={product.name}
+          className="arc-product-card__image"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
+          decoding="async"
+          onError={(event) => {
+            event.currentTarget.src = "/assets/placeholder.svg";
+          }}
+        />
+        <div className="arc-product-card__badges arc-product-card__badges--flow">
           <span>
             {product.model_3d_url && <span className="arc-badge arc-badge--cyan">3D/AR</span>}
             {product.featured && (
@@ -49,17 +60,6 @@ export default function ProductCard({ product, priority = false }) {
             )}
           </span>
         </div>
-        <img
-          src={image}
-          alt={product.name}
-          className="arc-product-card__image"
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"}
-          decoding="async"
-          onError={(event) => {
-            event.currentTarget.src = "/assets/placeholder.svg";
-          }}
-        />
       </div>
 
       <div className="arc-product-card__body">

@@ -417,16 +417,6 @@ body {
   padding: 0 4px;
 }
 
-.arc-hud__toggle {
-  display: none;
-  width: 42px;
-  height: 42px;
-  border: 0;
-  background: transparent;
-  color: var(--arc-lav);
-  box-shadow: 0 0 0 3px var(--arc-line);
-}
-
 .arc-mobile-nav {
   display: none;
 }
@@ -2127,26 +2117,6 @@ body {
     display: none;
   }
 
-  .arc-hud__toggle {
-    display: grid;
-    place-items: center;
-  }
-
-  .arc-hud__nav.is-open {
-    display: flex;
-    position: fixed;
-    top: var(--arc-hud-height);
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 20px;
-    background: var(--arc-panel-2);
-    border-bottom: 4px solid var(--arc-line);
-    z-index: 1000;
-  }
-
   .arc-products {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
@@ -2186,7 +2156,7 @@ body {
 
   .arc-mobile-nav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     position: fixed;
     left: 0;
     right: 0;
@@ -3337,4 +3307,136 @@ body {
 
 .arc-app a.arc-btn--danger {
   color: #fff;
+}
+
+/* ============================================================
+   FASE 10 — cards móviles y navegación inferior
+   ============================================================ */
+.arc-product-card__body,
+.arc-product-card__meta {
+  min-width: 0;
+}
+
+.arc-product-card__meta > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.arc-hp {
+  max-width: 100%;
+}
+
+@media (max-width: 560px) {
+  .arc-product-card__badges--flow {
+    position: static;
+    padding: 6px 4px 0;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .arc-product-card__badges--flow > span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .arc-product-card__badges--flow .arc-badge {
+    font-size: 6px;
+    padding: 3px 5px;
+    box-shadow: 0 0 0 1px var(--arc-line);
+  }
+
+  .arc-product-card__meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .arc-product-card__meta .arc-hp {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .arc-product-card__meta .arc-hp__bar {
+    gap: 2px;
+  }
+
+  .arc-product-card__meta .arc-hp__segment {
+    width: 10px;
+    height: 8px;
+  }
+
+  .arc-product-card__meta .arc-hp__label {
+    font-size: 6px;
+  }
+}
+
+/* ---------- Carrusel 3D ---------- */
+.arc-character-card__viewer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 58%, rgba(47, 243, 255, 0.16), transparent 62%),
+    var(--arc-panel-2);
+  cursor: grab;
+}
+
+.arc-character-card__viewer:active {
+  cursor: grabbing;
+}
+
+.arc-character-card__frame--stage {
+  background:
+    radial-gradient(circle at 50% 62%, rgba(255, 79, 216, 0.14), transparent 58%),
+    var(--arc-panel-2);
+}
+
+.arc-character-card__frame--stage::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 5%;
+  height: 16%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.arc-character-card__model {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.model3d-loading--poster {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+}
+
+.model3d-loading--poster .model3d-poster,
+.model3d-poster {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.model3d-loading--poster p {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  margin: 0;
+  padding: 3px 5px;
+  background: rgba(20, 9, 31, 0.78);
+  font-family: var(--arc-font-display);
+  font-size: 6px;
+  line-height: 1.5;
+  color: var(--arc-cyan);
+  text-align: center;
 }

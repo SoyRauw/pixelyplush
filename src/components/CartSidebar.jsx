@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { getMainImage } from "../lib/images";
 import { formatMoney, formatProductMeta, formatSize } from "../lib/format";
-import BsPrice from "./PriceBs";
+import BsPrice, { RefTag } from "./PriceBs";
 
 export default function CartSidebar() {
   const {
@@ -137,6 +137,7 @@ export default function CartSidebar() {
             <span>Total</span>
             <strong>
               {formatMoney(cartTotal)}
+              <RefTag />
               <BsPrice usd={cartTotal} ceil />
             </strong>
           </div>

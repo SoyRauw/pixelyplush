@@ -5,7 +5,7 @@ import PixelIcon from "../ui/PixelIcon";
 
 const ICONS = { plush: "pokeball", bag: "backpack", other: "star" };
 
-export default function HomeCategories({ products = [] }) {
+export default function HomeCategories({ products = [], loading = false }) {
   const { categories } = useCategories();
   const counts = useMemo(() => {
     const map = new Map();
@@ -56,18 +56,20 @@ export default function HomeCategories({ products = [] }) {
                 <span className="arc-category-card__body">
                   <span className="arc-category-card__name">{category.name}</span>
                   <span className="arc-category-card__meta">
-                    {count > 0
-                      ? `${count} ${count === 1 ? "ítem" : "ítems"}`
-                      : "Próximamente"}
+                    {loading
+                      ? "Cargando..."
+                      : count > 0
+                        ? `${count} ${count === 1 ? "ítem" : "ítems"}`
+                        : "Próximamente"}
                   </span>
                 </span>
                 <span className="arc-category-card__arrow" aria-hidden="true">
-                  {count > 0 ? "▶" : "✦"}
+                  {loading ? "…" : count > 0 ? "▶" : "✦"}
                 </span>
               </>
             );
 
-            return count > 0 ? (
+            return count > 0 && !loading ? (
               <Link
                 key={category.id}
                 to={`/tienda?cat=${category.slug}`}

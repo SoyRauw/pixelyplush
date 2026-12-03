@@ -16,6 +16,14 @@ export default function BsPrice({ usd, ceil = false, className = "" }) {
   );
 }
 
+export function RefTag({ className = "" }) {
+  return (
+    <span className={`arc-ref-tag ${className}`.trim()} title="Precio de referencia en dólares">
+      REF
+    </span>
+  );
+}
+
 export function RateNote({ className = "" }) {
   const { rate, source, loading } = useRate();
   if (loading && !rate) return null;

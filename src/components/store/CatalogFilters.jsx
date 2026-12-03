@@ -165,7 +165,7 @@ export default function CatalogFilters({
           </div>
 
           <div className="arc-filter-block">
-            <div className="arc-filter-block__title">Precio en USD</div>
+            <div className="arc-filter-block__title">Precio en REF</div>
             <div className="arc-filter-price">
               <label>
                 <span>Desde</span>

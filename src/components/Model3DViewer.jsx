@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import PixelLoader from "./ui/PixelLoader";
 
 function Model3DViewer({
   src,
@@ -8,12 +9,13 @@ function Model3DViewer({
   ar = true,
   interactive = true,
   autoRotate = true,
-  rotationPerSecond = "30deg",
+  rotationPerSecond = "34deg",
   disableZoom = false,
   onError,
 }) {
   const viewerRef = useRef(null);
   const [libraryLoaded, setLibraryLoaded] = useState(false);
+  const [modelReady, setModelReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const errorRef = useRef(onError);
 
@@ -23,19 +25,28 @@ function Model3DViewer({
 
   useEffect(() => {
     let isMounted = true;
-    import("@google/model-viewer").then(() => {
-      if (isMounted) setLibraryLoaded(true);
-    });
+    setModelReady(false);
+    setFailed(false);
+    import("@google/model-viewer")
+      .then(() => {
+        if (isMounted) setLibraryLoaded(true);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setFailed(true);
+        errorRef.current?.();
+      });
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [src]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer) return undefined;
 
     const handleLoad = () => {
+      setModelReady(true);
       if (autoRotate) viewer.autoRotate = true;
     };
     const handleError = () => {
@@ -45,11 +56,13 @@ function Model3DViewer({
 
     viewer.addEventListener("load", handleLoad);
     viewer.addEventListener("error", handleError);
+    if (viewer.loaded) handleLoad();
+
     return () => {
       viewer.removeEventListener("load", handleLoad);
       viewer.removeEventListener("error", handleError);
     };
-  }, [libraryLoaded, autoRotate]);
+  }, [libraryLoaded, autoRotate, src]);
 
   if (failed) {
     return poster ? (
@@ -57,18 +70,7 @@ function Model3DViewer({
     ) : null;
   }
 
-  if (!libraryLoaded) {
-    return (
-      <div className={`model3d-loading model3d-loading--poster ${className}`.trim()}>
-        {poster ? (
-          <img src={poster} alt={alt} className="model3d-poster" />
-        ) : (
-          <span className="image-loader-spinner" />
-        )}
-        <p>{poster ? "Cargando 3D..." : "Cargando visor 3D..."}</p>
-      </div>
-    );
-  }
+  const showLoader = !libraryLoaded || !modelReady;
 
   const modelProps = {
     ...(ar
@@ -80,34 +82,55 @@ function Model3DViewer({
         }
       : {}),
     ...(interactive ? { "camera-controls": true } : {}),
-    ...(autoRotate ? { "auto-rotate": true } : {}),
+    ...(autoRotate
+      ? {
+          "auto-rotate": true,
+          "auto-rotate-delay": "0",
+        }
+      : {}),
     ...(disableZoom ? { "disable-zoom": true } : {}),
   };
 
   return (
-    <model-viewer
-      ref={viewerRef}
-      src={src}
-      alt={alt}
-      poster={poster || undefined}
-      rotation-per-second={rotationPerSecond}
-      shadow-intensity="1"
-      exposure="1"
-      environment-image="neutral"
-      interaction-prompt="none"
-      loading="eager"
-      reveal="auto"
-      class={className}
-      touch-action="pan-y"
-      style={{ width: "100%", height: "100%" }}
-      {...modelProps}
-    >
-      {ar ? (
-        <button slot="ar-button" className="model-ar-button">
-          Ver en tu espacio
-        </button>
-      ) : null}
-    </model-viewer>
+    <div className={`model3d-stage ${className}`.trim()}>
+      {libraryLoaded ? (
+        <model-viewer
+          ref={viewerRef}
+          src={src}
+          alt={alt}
+          poster={poster || undefined}
+          rotation-per-second={rotationPerSecond}
+          shadow-intensity="1"
+          exposure="1"
+          environment-image="neutral"
+          interaction-prompt="none"
+          loading="eager"
+          reveal="auto"
+          class="model3d-stage__viewer"
+          touch-action="pan-y"
+          {...modelProps}
+        >
+          {ar ? (
+            <button slot="ar-button" className="model-ar-button">
+              Ver en tu espacio
+            </button>
+          ) : null}
+        </model-viewer>
+      ) : poster ? (
+        <img src={poster} alt={alt} className="model3d-stage__poster" />
+      ) : (
+        <div className="model3d-stage__placeholder" />
+      )}
+
+      {showLoader && (
+        <div className="model3d-loader" aria-live="polite">
+          <PixelLoader
+            compact
+            label={libraryLoaded ? "Cargando modelo 3D..." : "Preparando visor 3D..."}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 

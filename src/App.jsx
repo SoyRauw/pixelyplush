@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import ScrollToTop from "./components/ScrollToTop";
@@ -22,6 +22,20 @@ import NotFoundPage from "./pages/NotFoundPage";
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 
 function App() {
+  useEffect(() => {
+    const boot = document.getElementById("boot-screen");
+    if (!boot) return undefined;
+    let hideTimer;
+    const removeTimer = window.setTimeout(() => {
+      boot.classList.add("is-hidden");
+      hideTimer = window.setTimeout(() => boot.remove(), 450);
+    }, 280);
+    return () => {
+      window.clearTimeout(removeTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, []);
+
   return (
     <HelmetProvider>
       <SettingsProvider>

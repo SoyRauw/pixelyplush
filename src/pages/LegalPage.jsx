@@ -37,7 +37,7 @@ const CONTENT = {
     blocks: [
       {
         title: "Precios y disponibilidad",
-        text: "Los precios se muestran en dólares (USD) y pueden cambiar sin previo aviso. El stock es real; si un ítem se agota antes de confirmar el pedido, te avisamos y ofrecemos alternativas.",
+        text: "Los precios se muestran como referencia (REF) en dólares y pueden cambiar sin previo aviso. El pago se coordina en dólares o en bolívares a la tasa euro del día. El stock es real; si un ítem se agota antes de confirmar el pedido, te avisamos y ofrecemos alternativas.",
       },
       {
         title: "Pedidos",

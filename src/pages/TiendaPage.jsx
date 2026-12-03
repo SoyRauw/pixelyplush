@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "../components/ProductCard";
+import { ProductGridSkeleton } from "../components/ui/Skeletons";
 import CatalogFilters, {
   countActiveFilters,
   filtersFromParams,
@@ -151,7 +152,7 @@ export default function TiendaPage() {
         <title>{`${heading} | Pixel & Plush`}</title>
         <meta
           name="description"
-          content="Explora peluches, bolsos y coleccionables de Pixel & Plush: categorías, tamaños, modelos 3D/AR, precios en dólares y bolívares."
+          content="Explora peluches, bolsos y coleccionables de Pixel & Plush: categorías, tamaños, modelos 3D/AR, precios de referencia y bolívares."
         />
         <link rel="canonical" href="https://pixelyplush.web.app/tienda" />
         <meta property="og:type" content="website" />
@@ -244,12 +245,12 @@ export default function TiendaPage() {
               ))}
               {filters.min && (
                 <button type="button" className="arc-chip is-active" onClick={() => removeFilter("min")} data-sound="filter">
-                  Desde ${filters.min} <X size={12} />
+                  Desde ${filters.min} REF <X size={12} />
                 </button>
               )}
               {filters.max && (
                 <button type="button" className="arc-chip is-active" onClick={() => removeFilter("max")} data-sound="filter">
-                  Hasta ${filters.max} <X size={12} />
+                  Hasta ${filters.max} REF <X size={12} />
                 </button>
               )}
               {filters.has3d && (
@@ -271,11 +272,7 @@ export default function TiendaPage() {
           </div>
 
           {loading ? (
-            <div className="arc-products">
-              {Array.from({ length: 8 }).map((_, index) => (
-                <div className="arc-skeleton" key={index} />
-              ))}
-            </div>
+            <ProductGridSkeleton count={8} />
           ) : filtered.length === 0 ? (
             <div className="arc-empty">
               <div className="arc-empty__icon" aria-hidden="true">▣</div>

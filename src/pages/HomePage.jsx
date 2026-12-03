@@ -17,6 +17,7 @@ export default function HomePage() {
   const { settings } = useSettings();
   const { categories } = useCategories();
   const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -26,6 +27,9 @@ export default function HomePage() {
       })
       .catch(() => {
         if (mounted) setProducts([]);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
       });
     return () => {
       mounted = false;
@@ -109,7 +113,7 @@ export default function HomePage() {
         />
         <HomeStatusStrip />
 
-        <HomeCategories products={products} />
+        <HomeCategories products={products} loading={loading} />
 
         <section className="arc-section">
           <div className="arc-container">
@@ -118,7 +122,7 @@ export default function HomePage() {
                 <div className="arc-eyebrow">▶ Selección de personaje</div>
                 <h2 className="arc-title">Elige tu compañero</h2>
                 <p className="arc-subtitle">
-                  Desliza, compara y encuentra la pieza que se siente como tuya.
+                  Usa las flechas, compara y encuentra la pieza que se siente como tuya.
                 </p>
               </div>
             </div>
@@ -126,8 +130,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        <HomeSizes products={plushProducts} />
-        <HomeSpotlight product={spotlight} />
+        <HomeSizes products={plushProducts} loading={loading} />
+        <HomeSpotlight product={spotlight} loading={loading} />
         <HomeQuest whatsappUrl={whatsappUrl} />
         <HomeNewsletter />
       </main>

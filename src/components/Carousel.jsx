@@ -9,8 +9,9 @@ import {
 } from "../lib/format";
 import HpBar from "./store/HpBar";
 import PixelIcon from "./ui/PixelIcon";
-import BsPrice from "./PriceBs";
+import BsPrice, { RefTag } from "./PriceBs";
 import Model3DViewer from "./Model3DViewer";
+import { CharacterCardSkeleton } from "./ui/Skeletons";
 
 function usePerView() {
   const query = "(min-width: 900px)";
@@ -34,7 +35,6 @@ export default function Carousel() {
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(true);
   const perView = usePerView();
-  const touchStart = useRef(null);
   const sectionRef = useRef(null);
   const [inView, setInView] = useState(false);
   const [modelEnabled, setModelEnabled] = useState(false);
@@ -99,7 +99,8 @@ export default function Carousel() {
 
   useEffect(() => {
     if (!inView || reducedMotion || slowConnection) return undefined;
-    const timer = window.setTimeout(() => setModelEnabled(true), 700);
+    import("@google/model-viewer").catch(() => {});
+    const timer = window.setTimeout(() => setModelEnabled(true), 120);
     return () => window.clearTimeout(timer);
   }, [inView, reducedMotion, slowConnection]);
 
@@ -118,24 +119,11 @@ export default function Carousel() {
     setActive((current) => (current + direction + products.length) % products.length);
   };
 
-  const onTouchStart = (event) => {
-    touchStart.current = event.touches[0]?.clientX ?? null;
-  };
-
-  const onTouchEnd = (event) => {
-    if (touchStart.current === null) return;
-    const end = event.changedTouches[0]?.clientX ?? touchStart.current;
-    const delta = end - touchStart.current;
-    touchStart.current = null;
-    if (Math.abs(delta) < 45) return;
-    move(delta < 0 ? 1 : -1);
-  };
-
   if (loading) {
     return (
-      <div className="arc-character-track">
-        {[1, 2, 3].map((item) => (
-          <div className="arc-skeleton arc-character-card" key={item} />
+      <div className={`arc-character-window arc-character-window--${perView}`}>
+        {Array.from({ length: perView === 3 ? 3 : 1 }).map((_, index) => (
+          <CharacterCardSkeleton key={index} />
         ))}
       </div>
     );
@@ -145,11 +133,7 @@ export default function Carousel() {
 
   return (
     <div className="arc-character-select" ref={sectionRef}>
-      <div
-        className={`arc-character-window arc-character-window--${perView}`}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
+      <div className={`arc-character-window arc-character-window--${perView}`}>
         {visible.map((product, position) => {
           const isActive = perView === 1 ? true : position === 1;
           const show3d =
@@ -193,7 +177,7 @@ export default function Carousel() {
                         ar={false}
                         interactive
                         autoRotate={!reducedMotion}
-                        rotationPerSecond="16deg"
+                        rotationPerSecond="34deg"
                         disableZoom
                         className="arc-character-card__model"
                         onError={() => setFailedModelId(product.id)}
@@ -222,6 +206,7 @@ export default function Carousel() {
                     <HpBar stock={product.stock} />
                     <div className="arc-character-card__price">
                       {formatMoney(product.price)}
+                      <RefTag />
                       <BsPrice usd={product.price} />
                     </div>
                     {product.category?.kind === "plush" && (

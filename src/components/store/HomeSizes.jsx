@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useMemo } from "react";
+import { SizeGridSkeleton } from "../ui/Skeletons";
 
 const GROUPS = [
   { key: "mini", label: "MINI", range: "≤ 25 CM", min: 0, max: 25 },
@@ -8,7 +9,7 @@ const GROUPS = [
   { key: "xl", label: "XL", range: "60+ CM", min: 61, max: 999 },
 ];
 
-export default function HomeSizes({ products }) {
+export default function HomeSizes({ products, loading = false }) {
   const groups = useMemo(
     () =>
       GROUPS.map((group) => ({
@@ -21,7 +22,7 @@ export default function HomeSizes({ products }) {
     [products]
   );
 
-  if (products.length === 0) return null;
+  if (!loading && products.length === 0) return null;
 
   return (
     <section className="arc-section">
@@ -33,29 +34,33 @@ export default function HomeSizes({ products }) {
             Del mini de escritorio al abrazo gigante. Todos los tamaños están en cm.
           </p>
         </div>
-        <div className="arc-products">
-          {groups.map((group) => (
-            <Link
-              key={group.key}
-              to={`/tienda?size=${group.key}`}
-              className="arc-card arc-card--pad"
-              style={{ textAlign: "center" }}
-            >
-              <div className="arc-display" style={{ fontSize: 24, color: "var(--arc-coin)" }}>
-                {group.count}
-              </div>
-              <div
-                className="arc-display"
-                style={{ fontSize: 10, color: "var(--arc-lav)", marginTop: 8 }}
+        {loading ? (
+          <SizeGridSkeleton />
+        ) : (
+          <div className="arc-products">
+            {groups.map((group) => (
+              <Link
+                key={group.key}
+                to={`/tienda?size=${group.key}`}
+                className="arc-card arc-card--pad"
+                style={{ textAlign: "center" }}
               >
-                {group.label}
-              </div>
-              <div className="arc-muted" style={{ fontSize: 14, marginTop: 4 }}>
-                {group.range}
-              </div>
-            </Link>
-          ))}
-        </div>
+                <div className="arc-display" style={{ fontSize: 24, color: "var(--arc-coin)" }}>
+                  {group.count}
+                </div>
+                <div
+                  className="arc-display"
+                  style={{ fontSize: 10, color: "var(--arc-lav)", marginTop: 8 }}
+                >
+                  {group.label}
+                </div>
+                <div className="arc-muted" style={{ fontSize: 14, marginTop: 4 }}>
+                  {group.range}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "../lib/supabase";
 import { useSettings } from "../context/SettingsContext";
+import { RefTag } from "../components/PriceBs";
 import { buildOrderMessage, buildWhatsAppUrl, formatDate, formatMoney } from "../lib/format";
 import { formatBs, formatRate } from "../lib/rate";
 
@@ -129,6 +130,7 @@ export default function OrderConfirmationPage() {
                   <span>Total</span>
                   <strong>
                     {formatMoney(order.total)}
+                    <RefTag />
                     {order.total_bs ? (
                       <small>{formatBs(order.total_bs)}</small>
                     ) : null}

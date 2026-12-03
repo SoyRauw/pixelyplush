@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import PixelIcon from "../ui/PixelIcon";
 import { getMainImage } from "../../lib/images";
 import { formatMoney, formatProductMeta } from "../../lib/format";
-import BsPrice from "../PriceBs";
+import BsPrice, { RefTag } from "../PriceBs";
 
 const FALLBACK = {
   slug: "",
@@ -141,7 +141,10 @@ export default function HomeHero({ settings, productCount, categoryCount, produc
                 </span>
                 {current.price ? (
                   <span className="arc-hero__price">
-                    {formatMoney(current.price)}
+                    <span className="arc-price-line">
+                      {formatMoney(current.price)}
+                      <RefTag />
+                    </span>
                     <BsPrice usd={current.price} />
                   </span>
                 ) : null}

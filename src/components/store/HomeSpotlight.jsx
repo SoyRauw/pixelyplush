@@ -3,9 +3,10 @@ import { Link } from "react-router-dom";
 import Model3DViewer from "../Model3DViewer";
 import { getMainImage } from "../../lib/images";
 import { formatMoney, formatProductMeta } from "../../lib/format";
-import BsPrice from "../PriceBs";
+import BsPrice, { RefTag } from "../PriceBs";
+import { SpotlightSkeleton } from "../ui/Skeletons";
 
-export default function HomeSpotlight({ product }) {
+export default function HomeSpotlight({ product, loading = false }) {
   const sectionRef = useRef(null);
   const [inView, setInView] = useState(false);
 
@@ -29,6 +30,16 @@ export default function HomeSpotlight({ product }) {
     return () => observer.disconnect();
   }, [inView, product]);
 
+  if (loading) {
+    return (
+      <section className="arc-section arc-section--panel" ref={sectionRef}>
+        <div className="arc-container">
+          <SpotlightSkeleton />
+        </div>
+      </section>
+    );
+  }
+
   if (!product) return null;
   const image = getMainImage(product);
   const can3d = Boolean(product.model_3d_url);
@@ -43,6 +54,7 @@ export default function HomeSpotlight({ product }) {
                 <Model3DViewer
                   src={product.model_3d_url}
                   alt={`Modelo 3D de ${product.name}`}
+                  poster={image}
                   className="arc-spotlight__viewer"
                 />
               ) : (
@@ -74,7 +86,10 @@ export default function HomeSpotlight({ product }) {
             <div className="arc-spotlight__info">
               <span>{formatProductMeta(product)}</span>
               <strong>
-                {formatMoney(product.price)}
+                <span className="arc-price-line">
+                  {formatMoney(product.price)}
+                  <RefTag />
+                </span>
                 <BsPrice usd={product.price} />
               </strong>
             </div>

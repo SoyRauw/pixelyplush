@@ -8,7 +8,7 @@ import { useSound } from "../context/SoundContext";
 import { supabase } from "../lib/supabase";
 import { getMainImage } from "../lib/images";
 import { formatMoney, formatProductMeta, formatSize } from "../lib/format";
-import BsPrice, { RateNote } from "../components/PriceBs";
+import BsPrice, { RateNote, RefTag } from "../components/PriceBs";
 
 export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
@@ -362,6 +362,7 @@ export default function CheckoutPage() {
                   <span>Total</span>
                   <strong>
                     {formatMoney(cartTotal)}
+                    <RefTag />
                     <BsPrice usd={cartTotal} ceil />
                   </strong>
                 </div>

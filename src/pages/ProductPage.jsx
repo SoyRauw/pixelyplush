@@ -5,7 +5,8 @@ import Model3DViewer from "../components/Model3DViewer";
 import ProductCard from "../components/ProductCard";
 import HpBar from "../components/store/HpBar";
 import PixelIcon from "../components/ui/PixelIcon";
-import BsPrice from "../components/PriceBs";
+import { ProductDetailSkeleton } from "../components/ui/Skeletons";
+import BsPrice, { RefTag } from "../components/PriceBs";
 import { useCart } from "../context/CartContext";
 import { useSettings } from "../context/SettingsContext";
 import { fetchProductBySlug, fetchRelatedProducts } from "../lib/products";
@@ -76,7 +77,7 @@ export default function ProductPage() {
     settings.whatsapp,
     `¡Hola Pixel & Plush! Quiero información sobre ${product?.name || "un producto"} ${
       product?.category?.kind === "plush" && product?.size_cm ? `${product.size_cm}cm` : ""
-    } (${formatMoney(product?.price)}).`
+    } (${formatMoney(product?.price)} REF).`
   );
 
   const handleAdd = () => {
@@ -89,8 +90,10 @@ export default function ProductPage() {
   if (loading) {
     return (
       <div className="arc-app">
-        <main className="arc-main arc-container arc-page">
-          <div className="arc-skeleton" style={{ minHeight: 420 }} />
+        <main className="arc-main">
+          <div className="arc-container arc-product-page">
+            <ProductDetailSkeleton />
+          </div>
         </main>
       </div>
     );
@@ -181,6 +184,7 @@ export default function ProductPage() {
                     <Model3DViewer
                       src={product.model_3d_url}
                       alt={`Modelo 3D de ${product.name}`}
+                      poster={image}
                     />
                   </div>
                 ) : (
@@ -231,6 +235,7 @@ export default function ProductPage() {
               </div>
               <div className="arc-product-info__price">
                 {formatMoney(product.price)}
+                <RefTag />
                 <BsPrice usd={product.price} />
               </div>
               <div className="arc-product-info__stock">

@@ -9,7 +9,7 @@ import {
 } from "../lib/format";
 import HpBar from "./store/HpBar";
 import PixelIcon from "./ui/PixelIcon";
-import BsPrice from "./PriceBs";
+import BsPrice, { RefTag } from "./PriceBs";
 
 export default function ProductCard({ product, priority = false }) {
   const { addToCart } = useCart();
@@ -77,7 +77,7 @@ export default function ProductCard({ product, priority = false }) {
         </div>
         <div className="arc-product-card__price">
           {formatMoney(product.price)}
-          <small>USD</small>
+          <RefTag />
           <BsPrice usd={product.price} />
         </div>
         <div className="arc-product-card__actions">

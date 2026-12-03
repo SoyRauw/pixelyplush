@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   Store,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -40,7 +41,10 @@ const GROUPS = [
   },
   {
     label: "Análisis",
-    items: [{ id: "reports", label: "Reportes", icon: BarChart3, adminOnly: true }],
+    items: [
+      { id: "reports", label: "Reportes", icon: BarChart3, adminOnly: true },
+      { id: "finance", label: "Finanzas", icon: Wallet, adminOnly: true },
+    ],
   },
   {
     label: "Sistema",
@@ -57,6 +61,7 @@ const TITLES = {
   inventory: ["Inventario", "Ajusta stock y revisa movimientos"],
   customers: ["Clientes", "Contactos, compras e historial"],
   reports: ["Reportes", "Ventas, productos y métodos de pago"],
+  finance: ["Finanzas", "Ingresos, costos, gastos y ganancia real"],
   settings: ["Ajustes", "WhatsApp, envíos, pagos y SEO"],
 };
 

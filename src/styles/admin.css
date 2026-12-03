@@ -1503,3 +1503,201 @@
     justify-content: space-between;
   }
 }
+
+/* ============================================================
+   FASE 8 — productos masivos, barcode, finanzas y POS mixto
+   ============================================================ */
+
+.adm-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--adm-accent-soft);
+  border: 1px solid #d8c8ef;
+  border-radius: 9px;
+  color: var(--adm-text);
+  font-size: 12px;
+}
+
+.adm-bulk-bar > span {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.adm-stock-edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.adm-input--stock {
+  width: 72px;
+  min-height: 34px;
+  padding: 5px 7px;
+  text-align: center;
+}
+
+.adm-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-top: 1px solid var(--adm-border);
+  color: var(--adm-muted);
+  font-size: 12px;
+}
+
+.adm-pagination > div {
+  display: flex;
+  gap: 6px;
+}
+
+.adm-positive {
+  color: var(--adm-green) !important;
+}
+
+.adm-negative {
+  color: var(--adm-red) !important;
+}
+
+.adm-table tbody tr.is-selected {
+  background: #faf6ff;
+}
+
+.adm-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.45fr) 1fr;
+  gap: 8px 14px;
+  font-size: 12px;
+}
+
+.adm-detail-grid > span {
+  color: var(--adm-muted);
+}
+
+.adm-detail-grid > strong {
+  color: var(--adm-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.adm-customer-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.adm-customer-kpis > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: #faf7ff;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+}
+
+.adm-customer-kpis span {
+  font-size: 11px;
+  color: var(--adm-muted);
+}
+
+.adm-customer-kpis strong {
+  font-size: 15px;
+}
+
+.adm-link-button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--adm-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.adm-link-button:hover {
+  text-decoration: underline;
+}
+
+.adm-order-line--button {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--adm-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.adm-order-line--button:hover {
+  background: #faf7ff;
+}
+
+.adm-payment-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  background: #faf7ff;
+  border: 1px solid var(--adm-border);
+  border-radius: 9px;
+}
+
+.adm-payment-add {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.adm-payment-add .adm-input,
+.adm-payment-add .adm-select {
+  min-height: 34px;
+  font-size: 12px;
+}
+
+.adm-scanner {
+  max-width: 520px;
+}
+
+.adm-scanner__region {
+  width: 100%;
+  min-height: 280px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #14091f;
+}
+
+.adm-scanner__region video {
+  width: 100% !important;
+  border-radius: 9px;
+}
+
+@media (max-width: 700px) {
+  .adm-payment-add {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-customer-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .adm-detail-grid > span {
+    margin-top: 6px;
+  }
+}

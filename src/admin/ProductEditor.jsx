@@ -24,6 +24,7 @@ const EMPTY_FORM = {
   name: "",
   slug: "",
   sku: "",
+  barcode: "",
   description: "",
   category_id: "",
   price: "",
@@ -57,6 +58,7 @@ const formFromProduct = (product, costs = {}) => ({
   name: product?.name || "",
   slug: product?.slug || "",
   sku: product?.sku || "",
+  barcode: product?.barcode || "",
   description: product?.description || "",
   category_id: product?.category_id || "",
   price: product?.price ?? "",
@@ -288,6 +290,13 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
     markDirty();
   };
 
+  const applyRecommendedPrice = () => {
+    if (pricing.subtotal <= 0) return;
+    setForm((prev) => ({ ...prev, price: String(round2(pricing.recommended)) }));
+    priceTouchedRef.current = true;
+    markDirty();
+  };
+
   const uploadImages = async (files) => {
     const list = Array.from(files || []);
     if (list.length === 0) return;
@@ -428,6 +437,7 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
     const payload = {
       name: form.name.trim(),
       slug,
+      barcode: form.barcode.trim() || null,
       description: form.description.trim(),
       category_id: form.category_id,
       price,
@@ -458,14 +468,14 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
     let savedId = currentId;
     const productQuery = savedId
       ? supabase.from("plushies").update(payload).eq("id", savedId)
-      : supabase.from("plushies").insert([payload]).select("id, sku").single();
+      : supabase.from("plushies").insert([payload]).select("id, sku, barcode").single();
     const { data: savedProduct, error: saveError } = await productQuery;
 
     if (saveError) {
       setSaving(false);
       setError(
         saveError.code === "23505"
-          ? "Ese slug ya existe. Cambia el nombre o el slug."
+          ? "Ese slug o código de barras ya existe. Cambia uno de los dos."
           : saveError.message || "No se pudo guardar el producto."
       );
       return;
@@ -475,7 +485,7 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
       savedId = savedProduct.id;
       setCurrentId(savedId);
       if (savedProduct.sku) {
-        setForm((prev) => ({ ...prev, sku: savedProduct.sku }));
+        setForm((prev) => ({ ...prev, sku: savedProduct.sku, barcode: savedProduct.barcode || prev.barcode }));
       }
       clearProductDraft(userId, null);
     }
@@ -594,16 +604,38 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
                   </span>
                 </div>
                 <div className="adm-field">
-                  <label className="adm-label">Categoría *</label>
-                  <select className="adm-select" value={form.category_id} onChange={update("category_id")}>
-                    <option value="">Selecciona una categoría</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name} · {categoryKindLabel(category.kind)}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="adm-label">Código de barras</label>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <input
+                      className="adm-input"
+                      value={form.barcode}
+                      onChange={update("barcode")}
+                      placeholder="Se usa el SKU si se deja vacío"
+                    />
+                    <button
+                      type="button"
+                      className="adm-btn adm-btn--ghost adm-btn--sm"
+                      onClick={() => {
+                        setForm((prev) => ({ ...prev, barcode: prev.sku || "" }));
+                        markDirty();
+                      }}
+                      disabled={!form.sku}
+                    >
+                      Usar SKU
+                    </button>
+                  </div>
                 </div>
+              </div>
+              <div className="adm-field">
+                <label className="adm-label">Categoría *</label>
+                <select className="adm-select" value={form.category_id} onChange={update("category_id")}>
+                  <option value="">Selecciona una categoría</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name} · {categoryKindLabel(category.kind)}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="adm-field">
                 <label className="adm-label">Descripción</label>
@@ -672,8 +704,15 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
                   <div className="adm-field">
                     <label className="adm-label">Precio detal (USD) *</label>
                     <input className="adm-input" type="number" step="0.01" min="0" value={form.price} onChange={(event) => handlePriceChange(event.target.value)} />
-                    {rate > 0 && form.price !== "" && (
-                      <span className="adm-table__meta">{formatBs(Number(form.price) * rate)} a tasa euro</span>
+                    {realMargin !== null ? (
+                      <span className="adm-table__meta">
+                        Margen real: <strong>{realMargin.toFixed(2)}%</strong>
+                        {rate > 0 && form.price !== "" ? ` · ${formatBs(Number(form.price) * rate)}` : ""}
+                      </span>
+                    ) : (
+                      <span className="adm-table__meta">
+                        Completa costo + envío + flete para calcular el margen.
+                      </span>
                     )}
                   </div>
                   <div className="adm-field">
@@ -715,9 +754,18 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
                 <div><span>Subtotal costo</span><strong>{formatMoney(pricing.subtotal)}</strong></div>
                 <div><span>Ganancia</span><strong>{formatMoney(pricing.profit)}</strong></div>
                 <div><span>Precio recomendado</span><strong>{formatMoney(pricing.recommended)}</strong></div>
-                <div><span>Precio final</span><strong>{formatMoney(finalPrice)}</strong></div>
                 <div><span>Margen real</span><strong className={realMargin !== null && realMargin < 0 ? "is-negative" : ""}>{realMargin === null ? "—" : `${realMargin.toFixed(2)}%`}</strong></div>
                 <div><span>Total en Bs</span><strong>{rate > 0 ? formatBs(finalPrice * rate) : "—"}</strong></div>
+              </div>
+              <div className="adm-actions" style={{ marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="adm-btn adm-btn--ghost adm-btn--sm"
+                  onClick={applyRecommendedPrice}
+                  disabled={pricing.subtotal <= 0}
+                >
+                  Usar precio recomendado
+                </button>
               </div>
               <p className="adm-table__meta" style={{ marginTop: 10 }}>
                 El precio final y el % de ganancia se recalculan entre sí. Los costos son privados.

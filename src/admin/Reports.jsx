@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, TrendingUp } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, TrendingUp } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { formatDate, formatMoney } from "../lib/format";
 import { downloadCsv, orderStatus, paymentStatus } from "./adminHelpers";
+import { exportSalesExcel, exportSalesPdf, flattenReportItems } from "../lib/reportExport";
 
 const today = () => new Date().toISOString().slice(0, 10);
+const PAYMENT_LABELS = {
+  cash_usd: "Efectivo USD",
+  cash_bs: "Efectivo Bs",
+  pago_movil: "Pago Móvil",
+  zelle: "Zelle",
+  binance: "Binance",
+  credit: "Crédito",
+  multiple: "Pago mixto",
+};
 const startOfMonth = () => {
   const date = new Date();
   return new Date(date.getFullYear(), date.getMonth(), 1).toISOString().slice(0, 10);
@@ -17,6 +27,7 @@ export default function Reports() {
   const [subscribers, setSubscribers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState("");
 
   useEffect(() => {
     supabase
@@ -57,14 +68,21 @@ export default function Reports() {
     const average = valid.length ? revenue / valid.length : 0;
     const topMap = new Map();
     const paymentMap = new Map();
+    const categoryMap = new Map();
     valid.forEach((order) => {
-      const method = order.payment_method || "Sin método";
+      const method = PAYMENT_LABELS[order.payment_method] || order.payment_method || "Sin método";
       paymentMap.set(method, (paymentMap.get(method) || 0) + Number(order.total || 0));
       (order.order_items || []).forEach((item) => {
         const current = topMap.get(item.name) || { name: item.name, quantity: 0, total: 0 };
         current.quantity += item.quantity;
         current.total += Number(item.line_total || 0);
         topMap.set(item.name, current);
+
+        const categoryName = item.category_name || "Sin categoría";
+        const category = categoryMap.get(categoryName) || { category: categoryName, quantity: 0, total: 0 };
+        category.quantity += item.quantity;
+        category.total += Number(item.line_total || 0);
+        categoryMap.set(categoryName, category);
       });
     });
     return {
@@ -75,6 +93,7 @@ export default function Reports() {
       average,
       top: [...topMap.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 8),
       payments: [...paymentMap.entries()].sort((a, b) => b[1] - a[1]),
+      categories: [...categoryMap.values()].sort((a, b) => b.total - a.total),
       maxTop: Math.max(1, ...[...topMap.values()].map((item) => item.quantity)),
     };
   }, [orders]);
@@ -97,12 +116,59 @@ export default function Reports() {
       cliente: order.customer_name,
       telefono: order.customer_phone,
       total_usd: Number(order.total).toFixed(2),
-      pago: order.payment_method || "",
+      pago: PAYMENT_LABELS[order.payment_method] || order.payment_method || "",
       estado: orderStatus(order.status).label,
       pago_estado: paymentStatus(order.payment_status).label,
       origen: order.source,
     }));
     downloadCsv(`pixelplush-ventas-${startDate}-${endDate}.csv`, rows);
+  };
+
+  const reportPayload = () => ({
+    orders: stats.valid.map((order) => ({
+      code: order.code,
+      date: formatDate(order.created_at),
+      customer: order.customer_name,
+      phone: order.customer_phone,
+      total: Number(order.total).toFixed(2),
+      payment: PAYMENT_LABELS[order.payment_method] || order.payment_method || "—",
+      status: orderStatus(order.status).label,
+      source: order.source,
+    })),
+    items: flattenReportItems(stats.valid),
+    categories: stats.categories,
+    top: stats.top,
+    summary: {
+      revenue: stats.revenue,
+      orders: stats.orders,
+      units: stats.units,
+      average: stats.average,
+      startDate,
+      endDate,
+    },
+    filename: `pixelplush-ventas-${startDate}-${endDate}`,
+  });
+
+  const handleExportExcel = async () => {
+    setExporting("excel");
+    try {
+      await exportSalesExcel(reportPayload());
+    } catch {
+      setError("No se pudo generar el Excel.");
+    } finally {
+      setExporting("");
+    }
+  };
+
+  const handleExportPdf = async () => {
+    setExporting("pdf");
+    try {
+      await exportSalesPdf(reportPayload());
+    } catch {
+      setError("No se pudo generar el PDF.");
+    } finally {
+      setExporting("");
+    }
   };
 
   return (
@@ -112,9 +178,17 @@ export default function Reports() {
           <h1>Reportes</h1>
           <p>Ventas, unidades, top productos y métodos de pago en el rango elegido.</p>
         </div>
-        <button type="button" className="adm-btn" onClick={exportReport} disabled={stats.valid.length === 0}>
-          <Download size={14} /> Exportar CSV
-        </button>
+        <div className="adm-actions" style={{ margin: 0 }}>
+          <button type="button" className="adm-btn adm-btn--ghost" onClick={handleExportExcel} disabled={stats.valid.length === 0 || exporting === "excel"}>
+            <FileSpreadsheet size={14} /> {exporting === "excel" ? "Generando..." : "Excel"}
+          </button>
+          <button type="button" className="adm-btn adm-btn--ghost" onClick={handleExportPdf} disabled={stats.valid.length === 0 || exporting === "pdf"}>
+            <FileText size={14} /> {exporting === "pdf" ? "Generando..." : "PDF"}
+          </button>
+          <button type="button" className="adm-btn" onClick={exportReport} disabled={stats.valid.length === 0}>
+            <Download size={14} /> CSV
+          </button>
+        </div>
       </div>
 
       <div className="adm-card">
@@ -174,6 +248,19 @@ export default function Reports() {
             </div>
           )}
         </div>
+        <div className="adm-card">
+          <div className="adm-card__head"><div className="adm-card__title">Ventas por categoría</div></div>
+          {stats.categories.length === 0 ? <div className="adm-empty"><p>Sin ventas en el rango.</p></div> : (
+            <div style={{ display: "grid", gap: 10 }}>
+              {stats.categories.map((category) => (
+                <div key={category.category} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "7px 0", borderBottom: "1px solid var(--adm-border)" }}>
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>{category.category}</span>
+                  <span className="adm-table__meta">{category.quantity} uds · {formatMoney(category.total)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="adm-grid adm-grid--2">
@@ -223,7 +310,7 @@ export default function Reports() {
                     <td className="adm-table__meta">{formatDate(order.created_at)}</td>
                     <td>{order.customer_name}</td>
                     <td className="adm-money">{formatMoney(order.total)}</td>
-                    <td className="adm-table__meta">{order.payment_method || "—"}</td>
+                    <td className="adm-table__meta">{PAYMENT_LABELS[order.payment_method] || order.payment_method || "—"}</td>
                     <td><span className={`adm-badge ${orderStatus(order.status).className}`}>{orderStatus(order.status).label}</span></td>
                   </tr>
                 ))}

@@ -22,7 +22,7 @@ Tienda online de peluches, bolsos y coleccionables, con estética **Pixel Arcade
 
 ### Admin
 - `/admin` — Login.
-- `/admin?tab=dashboard|orders|pos|products|categories|inventory|customers|reports|settings`.
+- `/admin?tab=dashboard|orders|pos|products|categories|inventory|customers|reports|finance|settings`.
 
 ## Entorno
 
@@ -54,6 +54,8 @@ Las migraciones están en `supabase/migrations/` y se aplican en orden:
 4. `0004_new_users_inactive.sql` — los signups nuevos no tienen acceso al panel.
 5. `0005_categories_pricing_rate.sql` — categorías con tipo, SKU, campos de bolso, precios mayor/detal, costos privados, tasa euro y snapshot en pedidos.
 6. `0006_auto_sku_by_category.sql` — SKU automático por categoría (`PEL-0001`, `BOL-0001`) con secuencia atómica.
+7. `0007_barcode_payments_credit.sql` — barcode, snapshots de costo/categoría, pagos mixtos y crédito de clientes.
+8. `0008_finance_expenses.sql` — categorías de gasto y gastos operativos.
 
 Las 38 compras históricas de `purchases` se migraron a `orders` como pedidos
 `manual / delivered / paid` para conservar el historial en el admin nuevo.
@@ -118,7 +120,11 @@ El deploy a Firebase usa `FIREBASE_SERVICE_ACCOUNT_PIXELYPLUSH`.
 
 - `price` es el precio de detal; el precio al mayor vive en `product_costs` y solo lo usan admin/POS.
 - El SKU se genera automáticamente por categoría (`PEL-0020`, `BOL-0001`) con una secuencia atómica; no se edita a mano.
+- El código de barras se llena con el SKU y puede sobrescribirse para códigos de proveedor.
 - La calculadora del producto usa costo + envío + flete + margen y guarda el resultado en `product_costs`.
+- `order_items.unit_cost` congela el costo de cada venta; Finanzas lo usa para COGS y ganancia real.
+- El POS acepta pagos mixtos y puede dejar el vuelto como crédito del cliente.
+- Finanzas suma gastos por categoría y calcula ganancia neta, margen y valor del inventario.
 - La tienda consulta la tasa EUR oficial de `ve.dolarapi.com` y la muestra como **Bs/$ (tasa euro)**.
 - Si la API falla, usa la tasa manual de `site_settings.exchange_rate` o la última caché.
 - Cada pedido guarda `exchange_rate` y `total_bs` para que el histórico no cambie.

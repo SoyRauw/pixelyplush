@@ -13,6 +13,7 @@ import Inventory from "../admin/Inventory";
 import POS from "../admin/POS";
 import Customers from "../admin/Customers";
 import Reports from "../admin/Reports";
+import Finance from "../admin/Finance";
 import Settings from "../admin/Settings";
 
 const VALID_TABS = [
@@ -24,6 +25,7 @@ const VALID_TABS = [
   "inventory",
   "customers",
   "reports",
+  "finance",
   "settings",
 ];
 
@@ -219,6 +221,7 @@ export default function AdminPage() {
         {activeTab === "inventory" && <Inventory />}
         {activeTab === "customers" && <Customers />}
         {activeTab === "reports" && <Reports />}
+        {activeTab === "finance" && <Finance />}
         {activeTab === "settings" && <Settings />}
       </AdminLayout>
     </>

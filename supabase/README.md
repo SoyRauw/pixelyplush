@@ -10,6 +10,8 @@ Aplica en orden:
 4. `0004_new_users_inactive.sql`
 5. `0005_categories_pricing_rate.sql`
 6. `0006_auto_sku_by_category.sql`
+7. `0007_barcode_payments_credit.sql`
+8. `0008_finance_expenses.sql`
 
 Con Supabase CLI:
 
@@ -20,7 +22,10 @@ npx supabase db push --db-url "$SUPABASE_DB_URL"
 ## Reglas clave
 
 - `categories`: lectura pública solo de activas; escritura `is_admin()`. Incluye prefijo y secuencia de SKU.
-- `plushies`: lectura pública solo de activos; escritura `is_admin()`. El SKU se autogenera por categoría.
+- `plushies`: lectura pública solo de activos; escritura `is_admin()`. El SKU y el barcode se autogeneran por categoría.
+- `order_payments`: desglose de pagos POS; solo staff/admin.
+- `customer_credit_movements`: saldo e historial de crédito; solo staff/admin.
+- `expenses` y `expense_categories`: finanzas; solo staff/admin.
 - `purchases`: legado, solo admin.
 - `orders`, `order_items`, `customers`, `stock_movements`, `order_events`: solo staff/admin.
 - `product_costs`: costos, margen y precio al mayor; solo staff/admin.

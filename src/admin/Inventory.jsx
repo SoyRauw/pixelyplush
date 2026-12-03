@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { History, Search, X } from "lucide-react";
+import { Check, History, Search, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { getMainImage } from "../lib/images";
 import { formatDate, formatMoney } from "../lib/format";
@@ -8,7 +8,12 @@ const REASONS = [
   ["restock", "Reposición"],
   ["adjustment", "Ajuste manual"],
   ["return", "Devolución"],
+  ["sale", "Venta"],
+  ["cancellation", "Cancelación"],
+  ["initial", "Stock inicial"],
 ];
+
+const reasonLabel = (reason) => REASONS.find(([value]) => value === reason)?.[1] || reason;
 
 export default function Inventory() {
   const [products, setProducts] = useState([]);
@@ -25,6 +30,9 @@ export default function Inventory() {
   const [history, setHistory] = useState(null);
   const [historyRows, setHistoryRows] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [movementDetail, setMovementDetail] = useState(null);
+  const [stockDrafts, setStockDrafts] = useState({});
+  const [savingStock, setSavingStock] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -47,9 +55,38 @@ export default function Inventory() {
       if (filter === "low" && Number(product.stock) > Number(product.low_stock_threshold || 2)) return false;
       if (filter === "out" && Number(product.stock) > 0) return false;
       if (!term) return true;
-      return product.name.toLowerCase().includes(term);
+      return `${product.name} ${product.sku || ""} ${product.barcode || ""}`.toLowerCase().includes(term);
     });
   }, [products, search, filter]);
+
+  const saveQuickStock = async (product) => {
+    const next = Number(stockDrafts[product.id]);
+    if (!Number.isFinite(next) || next < 0) {
+      setError("El stock debe ser un número mayor o igual a 0.");
+      return;
+    }
+    const delta = next - Number(product.stock || 0);
+    if (delta === 0) return;
+    setSavingStock(product.id);
+    const { data, error: stockError } = await supabase.rpc("adjust_stock", {
+      p_plushie_id: product.id,
+      p_delta: delta,
+      p_reason: delta > 0 ? "restock" : "adjustment",
+      p_note: "Edición en línea desde inventario",
+    });
+    setSavingStock(null);
+    if (stockError) {
+      setError(stockError.message || "No se pudo actualizar el stock.");
+      return;
+    }
+    setProducts((prev) => prev.map((item) => item.id === product.id ? { ...item, stock: data } : item));
+    setStockDrafts((prev) => {
+      const nextDrafts = { ...prev };
+      delete nextDrafts[product.id];
+      return nextDrafts;
+    });
+    setMessage(`Stock de ${product.name} actualizado a ${data}.`);
+  };
 
   const openAdjust = (product, direction = 1) => {
     setAdjust(product);
@@ -92,10 +129,11 @@ export default function Inventory() {
 
   const openHistory = async (product) => {
     setHistory(product);
+    setMovementDetail(null);
     setHistoryLoading(true);
     const { data } = await supabase
       .from("stock_movements")
-      .select("*")
+      .select("*, orders(code)")
       .eq("plushie_id", product.id)
       .order("created_at", { ascending: false })
       .limit(80);
@@ -162,9 +200,25 @@ export default function Inventory() {
                       </div>
                     </td>
                     <td>
-                      <span className={`adm-badge ${Number(product.stock) <= 0 ? "adm-badge--red" : Number(product.stock) <= Number(product.low_stock_threshold || 2) ? "adm-badge--amber" : "adm-badge--green"}`}>
-                        {product.stock} uds
-                      </span>
+                      <div className="adm-stock-edit">
+                        <input
+                          className="adm-input adm-input--stock"
+                          type="number"
+                          min="0"
+                          value={stockDrafts[product.id] ?? product.stock ?? 0}
+                          onChange={(event) => setStockDrafts((prev) => ({ ...prev, [product.id]: event.target.value }))}
+                          aria-label={`Stock de ${product.name}`}
+                        />
+                        <button
+                          type="button"
+                          className="adm-icon-btn"
+                          onClick={() => saveQuickStock(product)}
+                          disabled={savingStock === product.id || Number(stockDrafts[product.id] ?? product.stock) === Number(product.stock)}
+                          title="Guardar stock"
+                        >
+                          {savingStock === product.id ? "..." : <Check size={13} />}
+                        </button>
+                      </div>
                     </td>
                     <td className="adm-table__meta">{product.low_stock_threshold || 2}</td>
                     <td className="adm-money">{formatMoney(product.price)}</td>
@@ -237,22 +291,63 @@ export default function Inventory() {
               ) : (
                 <div className="adm-card">
                   {historyRows.map((row) => (
-                    <div className="adm-order-line" key={row.id}>
+                    <button
+                      type="button"
+                      className="adm-order-line adm-order-line--button"
+                      key={row.id}
+                      onClick={() => setMovementDetail(row)}
+                    >
                       <div>
-                        <strong>{row.reason}</strong>
+                        <strong>{reasonLabel(row.reason)}</strong>
                         <div className="adm-table__meta">{formatDate(row.created_at)} · {row.note || "Sin nota"}</div>
                       </div>
                       <div style={{ textAlign: "right" }}>
                         <span className={`adm-badge ${row.delta > 0 ? "adm-badge--green" : "adm-badge--red"}`}>{row.delta > 0 ? "+" : ""}{row.delta}</span>
                         <div className="adm-table__meta">Quedó {row.stock_after}</div>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
             </div>
           </aside>
         </>
+      )}
+      {movementDetail && (
+        <div className="adm-modal-overlay" role="dialog" aria-modal="true" aria-label="Detalle del movimiento">
+          <div className="adm-modal">
+            <div className="adm-modal__head">
+              <h3>Detalle del movimiento</h3>
+              <button type="button" className="adm-icon-btn" onClick={() => setMovementDetail(null)} aria-label="Cerrar">
+                <X size={15} />
+              </button>
+            </div>
+            <div className="adm-modal__body">
+              <div className="adm-notice">
+                {history?.name} · {reasonLabel(movementDetail.reason)}
+              </div>
+              <div className="adm-detail-grid">
+                <span>Cambio</span>
+                <strong className={movementDetail.delta > 0 ? "adm-positive" : "adm-negative"}>
+                  {movementDetail.delta > 0 ? "+" : ""}{movementDetail.delta} uds
+                </strong>
+                <span>Stock después</span>
+                <strong>{movementDetail.stock_after} uds</strong>
+                <span>Fecha</span>
+                <strong>{formatDate(movementDetail.created_at)}</strong>
+                <span>Pedido</span>
+                <strong>{movementDetail.orders?.code || "—"}</strong>
+                <span>Nota</span>
+                <strong>{movementDetail.note || "Sin nota"}</strong>
+                <span>Registrado por</span>
+                <strong>{movementDetail.created_by ? movementDetail.created_by.slice(0, 8) : "Sistema / web"}</strong>
+              </div>
+            </div>
+            <div className="adm-modal__foot">
+              <button type="button" className="adm-btn" onClick={() => setMovementDetail(null)}>Cerrar</button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

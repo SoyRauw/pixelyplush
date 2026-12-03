@@ -25,6 +25,8 @@ export function orderWhatsAppUrl(order, settings) {
       code: order.code,
       total: order.total,
       subtotal: order.subtotal,
+      total_bs: order.total_bs,
+      exchange_rate: order.exchange_rate,
       items: order.order_items || order.items || [],
     })
   );
@@ -32,12 +34,31 @@ export function orderWhatsAppUrl(order, settings) {
 
 export function printOrderReceipt(order, settings) {
   const items = order.order_items || order.items || [];
+  const payments = order.payments || order.order_payments || [];
+  const paymentLabels = {
+    cash_usd: "Efectivo USD",
+    cash_bs: "Efectivo Bs",
+    pago_movil: "Pago Móvil",
+    zelle: "Zelle",
+    binance: "Binance",
+    credit: "Crédito en tienda",
+    multiple: "Pago mixto",
+  };
   const rows = items
     .map(
       (item) => `
         <tr>
           <td>${item.quantity}x ${item.name}</td>
           <td style="text-align:right">${formatMoney(item.line_total)}</td>
+        </tr>`
+    )
+    .join("");
+  const paymentRows = payments
+    .map(
+      (payment) => `
+        <tr>
+          <td>${paymentLabels[payment.method] || payment.method}${payment.reference ? ` · ${payment.reference}` : ""}</td>
+          <td style="text-align:right">${formatMoney(payment.amount_usd)}</td>
         </tr>`
     )
     .join("");
@@ -69,8 +90,10 @@ export function printOrderReceipt(order, settings) {
       <div><strong>Fecha:</strong> ${formatDate(order.created_at)}</div>
       <div><strong>Estado:</strong> ${orderStatus(order.status).label} · ${paymentStatus(order.payment_status).label}</div>
       <table>${rows}</table>
+      ${paymentRows ? `<div class="muted" style="margin-top:12px;font-size:11px">Pagos</div><table>${paymentRows}</table>` : ""}
       <div class="total"><span>Total</span><span>${formatMoney(order.total)}</span></div>
       ${order.total_bs ? `<div class="total" style="font-size:13px;color:#6b5a83"><span>Total en Bs</span><span>${formatBs(order.total_bs)}</span></div>` : ""}
+      ${Number(order.change_usd) > 0 ? `<div class="muted" style="text-align:right;font-size:11px">Vuelto: ${Number(order.change_credit) > 0 ? `${formatMoney(order.change_credit)} a crédito` : formatBs(order.change_bs || 0)}</div>` : ""}
       ${order.exchange_rate ? `<div class="muted" style="font-size:11px;text-align:right">Tasa euro: ${formatRate(order.exchange_rate)} Bs/$</div>` : ""}
       <div class="foot">
         ${settings?.whatsapp ? `WhatsApp: ${settings.whatsapp} · ` : ""}${settings?.instagram ? `@${settings.instagram}` : ""}<br />

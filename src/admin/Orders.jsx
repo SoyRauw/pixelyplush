@@ -21,6 +21,16 @@ const TABS = [
   ["cancelled", "Cancelados"],
 ];
 
+const PAYMENT_METHOD_LABELS = {
+  cash_usd: "Efectivo USD",
+  cash_bs: "Efectivo Bs",
+  pago_movil: "Pago Móvil",
+  zelle: "Zelle",
+  binance: "Binance",
+  credit: "Crédito",
+  multiple: "Pago mixto",
+};
+
 export default function Orders() {
   const { settings } = useSettings();
   const [orders, setOrders] = useState([]);
@@ -37,7 +47,7 @@ export default function Orders() {
     setLoading(true);
     const { data, error: fetchError } = await supabase
       .from("orders")
-      .select("*, order_items(*), order_events(*)")
+      .select("*, order_items(*), order_events(*), order_payments(*)")
       .order("created_at", { ascending: false })
       .limit(300);
     if (fetchError) setError("No se pudieron cargar los pedidos.");
@@ -240,7 +250,7 @@ export default function Orders() {
                   <div>WhatsApp: {selected.customer_phone}</div>
                   {selected.customer_email && <div>Correo: {selected.customer_email}</div>}
                   {selected.customer_cedula && <div>Cédula: {selected.customer_cedula}</div>}
-                  <div>Pago: {selected.payment_method || "Por confirmar"} · {paymentStatus(selected.payment_status).label}</div>
+                  <div>Pago: {PAYMENT_METHOD_LABELS[selected.payment_method] || selected.payment_method || "Por confirmar"} · {paymentStatus(selected.payment_status).label}</div>
                   {selected.shipping_method && <div>Entrega: {selected.shipping_method} {selected.shipping_agency ? `· ${selected.shipping_agency}` : ""}</div>}
                   {selected.shipping_address && <div>Dirección: {selected.shipping_address}, {selected.city}</div>}
                   {selected.notes && <div>Notas: {selected.notes}</div>}
@@ -285,6 +295,30 @@ export default function Orders() {
                 {selected.exchange_rate ? (
                   <p className="adm-table__meta">Tasa euro: {formatRate(selected.exchange_rate)} Bs/$</p>
                 ) : null}
+                {(selected.order_payments || []).length > 0 && (
+                  <div style={{ marginTop: 10 }}>
+                    <div className="adm-table__meta" style={{ marginBottom: 4 }}>Pagos</div>
+                    {selected.order_payments.map((payment) => (
+                      <div className="adm-order-line" key={payment.id}>
+                        <span>
+                          {PAYMENT_METHOD_LABELS[payment.method] || payment.method}
+                          {payment.reference ? ` · ${payment.reference}` : ""}
+                        </span>
+                        <strong>{formatMoney(payment.amount_usd)}</strong>
+                      </div>
+                    ))}
+                    {Number(selected.change_usd) > 0 && (
+                      <div className="adm-order-line">
+                        <span>Vuelto</span>
+                        <strong>
+                          {Number(selected.change_credit) > 0
+                            ? `${formatMoney(selected.change_credit)} a crédito`
+                            : formatBs(selected.change_bs || 0)}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="adm-card">

@@ -56,6 +56,7 @@ Las migraciones están en `supabase/migrations/` y se aplican en orden:
 6. `0006_auto_sku_by_category.sql` — SKU automático por categoría (`PEL-0001`, `BOL-0001`) con secuencia atómica.
 7. `0007_barcode_payments_credit.sql` — barcode, snapshots de costo/categoría, pagos mixtos y crédito de clientes.
 8. `0008_finance_expenses.sql` — categorías de gasto y gastos operativos.
+9. `0009_backfill_order_costs.sql` — recalcula costos históricos con los costos actuales.
 
 Las 38 compras históricas de `purchases` se migraron a `orders` como pedidos
 `manual / delivered / paid` para conservar el historial en el admin nuevo.

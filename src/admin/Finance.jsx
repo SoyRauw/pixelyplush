@@ -4,6 +4,7 @@ import {
   Package,
   Plus,
   Receipt,
+  RefreshCw,
   Trash2,
   TrendingUp,
   Wallet,
@@ -44,6 +45,8 @@ export default function Finance() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [backfilling, setBackfilling] = useState(false);
+  const [message, setMessage] = useState("");
   const [form, setForm] = useState({
     expense_date: today(),
     category_id: "",
@@ -187,6 +190,20 @@ export default function Finance() {
     else await load();
   };
 
+  const backfillCosts = async () => {
+    setBackfilling(true);
+    setError("");
+    setMessage("");
+    const { data, error: rpcError } = await supabase.rpc("backfill_order_item_costs");
+    setBackfilling(false);
+    if (rpcError) {
+      setError(rpcError.message || "No se pudieron recalcular los costos históricos.");
+      return;
+    }
+    setMessage(`${data || 0} línea(s) de venta actualizadas con el costo actual.`);
+    await load();
+  };
+
   return (
     <>
       <div className="adm-page-head">
@@ -194,8 +211,12 @@ export default function Finance() {
           <h1>Finanzas</h1>
           <p>Ingresos, costo de ventas, gastos, ganancia neta, margen e inventario.</p>
         </div>
+        <button type="button" className="adm-btn adm-btn--ghost" onClick={backfillCosts} disabled={backfilling}>
+          <RefreshCw size={14} /> {backfilling ? "Recalculando..." : "Recalcular costos históricos"}
+        </button>
       </div>
 
+      {message && <div className="adm-notice adm-notice--success">{message}</div>}
       {error && <div className="adm-notice adm-notice--error">{error}</div>}
 
       <div className="adm-card">

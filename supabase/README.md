@@ -12,6 +12,7 @@ Aplica en orden:
 6. `0006_auto_sku_by_category.sql`
 7. `0007_barcode_payments_credit.sql`
 8. `0008_finance_expenses.sql`
+9. `0009_backfill_order_costs.sql`
 
 Con Supabase CLI:
 

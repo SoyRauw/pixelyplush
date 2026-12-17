@@ -12,6 +12,7 @@ import PixelIcon from "./ui/PixelIcon";
 import BsPrice, { RefTag } from "./PriceBs";
 import Model3DViewer from "./Model3DViewer";
 import { CharacterCardSkeleton } from "./ui/Skeletons";
+import { categoryHasField } from "../lib/categoryFields";
 
 function usePerView() {
   const query = "(min-width: 900px)";
@@ -209,11 +210,12 @@ export default function Carousel() {
                       <RefTag />
                       <BsPrice usd={product.price} />
                     </div>
-                    {product.category?.kind === "plush" && (
-                      <div className="arc-character-card__types">
-                        {formatTypes(product.types)}
-                      </div>
-                    )}
+                    {categoryHasField(product.category, "types") &&
+                      (product.types || []).length > 0 && (
+                        <div className="arc-character-card__types">
+                          {formatTypes(product.types)}
+                        </div>
+                      )}
                   </div>
                   <span className="arc-badge arc-badge--cyan">Ver ítem</span>
                 </div>

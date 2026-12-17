@@ -50,8 +50,8 @@ export default function HomePage() {
     return [...featured, ...rest].slice(0, 6);
   }, [products]);
 
-  const plushProducts = useMemo(
-    () => products.filter((product) => product.category?.kind === "plush"),
+  const sizedProducts = useMemo(
+    () => products.filter((product) => Number(product.size_cm) > 0),
     [products]
   );
 
@@ -130,7 +130,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <HomeSizes products={plushProducts} loading={loading} />
+        <HomeSizes products={sizedProducts} loading={loading} />
         <HomeSpotlight product={spotlight} loading={loading} />
         <HomeQuest whatsappUrl={whatsappUrl} />
         <HomeNewsletter />

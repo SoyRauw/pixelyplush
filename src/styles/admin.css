@@ -1701,3 +1701,104 @@
     margin-top: 6px;
   }
 }
+
+/* ============================================================
+   FASE 11 — campos dinámicos por categoría
+   ============================================================ */
+.adm-form__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.adm-field-builder {
+  display: grid;
+  gap: 14px;
+}
+
+.adm-field-builder__head,
+.adm-field-builder__custom-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.adm-field-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-field-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--adm-border);
+  border-radius: 999px;
+  background: var(--adm-surface);
+  color: var(--adm-muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: border-color 120ms, background 120ms, color 120ms;
+}
+
+.adm-field-chip:hover {
+  border-color: var(--adm-accent);
+  color: var(--adm-accent);
+}
+
+.adm-field-chip.is-active {
+  border-color: var(--adm-accent);
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
+}
+
+.adm-field-builder__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--adm-border);
+  border-radius: 10px;
+  background: var(--adm-surface-2);
+}
+
+.adm-custom-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.adm-custom-field {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--adm-border);
+  border-radius: 10px;
+  background: var(--adm-surface);
+}
+
+.adm-custom-field__foot {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) 1fr auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.adm-custom-field__foot .adm-checkbox {
+  padding-bottom: 10px;
+}
+
+@media (max-width: 640px) {
+  .adm-custom-field__foot {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .adm-custom-field__foot .adm-checkbox {
+    padding-bottom: 0;
+  }
+}

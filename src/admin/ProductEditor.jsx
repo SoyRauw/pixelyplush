@@ -19,6 +19,11 @@ import {
 } from "../lib/productDraft";
 import { formatMoney } from "../lib/format";
 import { useRate } from "../context/RateContext";
+import {
+  PRODUCT_FIELD_LIBRARY,
+  getCategoryFields,
+  isLibraryField,
+} from "../lib/categoryFields";
 
 const EMPTY_FORM = {
   name: "",
@@ -39,6 +44,7 @@ const EMPTY_FORM = {
   color: "",
   dimensions: "",
   weight_grams: "",
+  attributes: {},
   images: [],
   main_image_index: 0,
   model_3d_url: "",
@@ -73,6 +79,12 @@ const formFromProduct = (product, costs = {}) => ({
   color: product?.color || "",
   dimensions: product?.dimensions || "",
   weight_grams: product?.weight_grams ?? "",
+  attributes: Object.fromEntries(
+    Object.entries(product?.attributes || {}).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value.join(", ") : value ?? "",
+    ])
+  ),
   images: Array.isArray(product?.images) ? product.images : [],
   main_image_index: product?.main_image_index ?? 0,
   model_3d_url: product?.model_3d_url || "",
@@ -108,7 +120,8 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
   const pendingDraftRef = useRef(pendingDraft);
 
   const selectedCategory = categories.find((category) => category.id === form.category_id);
-  const kind = selectedCategory?.kind || "plush";
+  const fieldSchema = getCategoryFields(selectedCategory);
+  const hasSchemaField = (key) => fieldSchema.some((field) => field.key === key);
   const displaySku = currentId
     ? form.sku || "—"
     : selectedCategory
@@ -213,6 +226,23 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
   const update = (field) => (event) => {
     const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
     setForm((prev) => ({ ...prev, [field]: value }));
+    markDirty();
+  };
+
+  const getSchemaFieldValue = (field) => {
+    if (isLibraryField(field.key)) return form[field.key] ?? "";
+    return form.attributes?.[field.key] ?? "";
+  };
+
+  const updateSchemaField = (field, value) => {
+    if (isLibraryField(field.key)) {
+      setForm((prev) => ({ ...prev, [field.key]: value }));
+    } else {
+      setForm((prev) => ({
+        ...prev,
+        attributes: { ...(prev.attributes || {}), [field.key]: value },
+      }));
+    }
     markDirty();
   };
 
@@ -431,8 +461,35 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
     const price = Number(form.price);
     const slugBase = form.slug.trim() || slugify(form.name);
     const slug = (
-      kind === "plush" && form.size_cm ? `${slugBase}-${form.size_cm}cm` : slugBase
+      hasSchemaField("size_cm") && Number(form.size_cm) > 0
+        ? `${slugBase}-${form.size_cm}cm`
+        : slugBase
     ).replace(/^-+|-+$/g, "");
+
+    const attributes = {};
+    for (const field of fieldSchema) {
+      if (isLibraryField(field.key)) continue;
+      const raw = form.attributes?.[field.key];
+      if (field.type === "list") {
+        const list = String(raw ?? "")
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean);
+        if (list.length > 0) attributes[field.key] = list;
+      } else if (field.type === "number") {
+        if (
+          raw !== "" &&
+          raw !== null &&
+          raw !== undefined &&
+          Number.isFinite(Number(raw))
+        ) {
+          attributes[field.key] = Number(raw);
+        }
+      } else {
+        const text = String(raw ?? "").trim();
+        if (text) attributes[field.key] = text;
+      }
+    }
 
     const payload = {
       name: form.name.trim(),
@@ -446,17 +503,36 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
       low_stock_threshold: Number(form.low_stock_threshold) || 2,
       featured: Boolean(form.featured),
       active: Boolean(form.active),
-      size_cm: kind === "plush" && form.size_cm ? Number(form.size_cm) : null,
-      pokedex_number: kind === "plush" && form.pokedex_number ? Number(form.pokedex_number) : null,
-      types:
-        kind === "plush"
-          ? form.types.split(",").map((item) => item.trim()).filter(Boolean)
-          : [],
-      material: kind === "bag" ? form.material.trim() || null : null,
-      color: kind === "bag" ? form.color.trim() || null : null,
-      dimensions: kind === "bag" ? form.dimensions.trim() || null : null,
+      size_cm:
+        hasSchemaField("size_cm") && Number(form.size_cm) > 0
+          ? Number(form.size_cm)
+          : null,
+      pokedex_number:
+        hasSchemaField("pokedex_number") && Number(form.pokedex_number) > 0
+          ? Number(form.pokedex_number)
+          : null,
+      types: hasSchemaField("types")
+        ? String(form.types || "")
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : [],
+      material: hasSchemaField("material")
+        ? String(form.material || "").trim() || null
+        : null,
+      color: hasSchemaField("color") ? String(form.color || "").trim() || null : null,
+      dimensions: hasSchemaField("dimensions")
+        ? String(form.dimensions || "").trim() || null
+        : null,
       weight_grams:
-        kind === "bag" && form.weight_grams ? Number(form.weight_grams) : null,
+        hasSchemaField("weight_grams") &&
+        form.weight_grams !== "" &&
+        form.weight_grams !== null &&
+        form.weight_grams !== undefined &&
+        Number.isFinite(Number(form.weight_grams))
+          ? Number(form.weight_grams)
+          : null,
+      attributes,
       images: form.images,
       main_image_index: Math.max(0, Math.min(Number(form.main_image_index) || 0, form.images.length - 1)),
       model_3d_url: form.model_3d_url || null,
@@ -650,46 +726,68 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
                 </label>
               </div>
 
-              {kind === "plush" && (
-                <div className="adm-form__row">
-                  <div className="adm-field">
-                    <label className="adm-label">Tamaño (cm)</label>
-                    <input className="adm-input" type="number" min="1" value={form.size_cm} onChange={update("size_cm")} />
+              {fieldSchema.length > 0 ? (
+                <div className="adm-schema-fields">
+                  <div className="adm-label" style={{ marginBottom: 8 }}>
+                    Datos de la categoría
                   </div>
-                  <div className="adm-field">
-                    <label className="adm-label">N.º Pokédex</label>
-                    <input className="adm-input" type="number" min="1" value={form.pokedex_number} onChange={update("pokedex_number")} />
-                  </div>
-                  <div className="adm-field">
-                    <label className="adm-label">Tipos</label>
-                    <input className="adm-input" value={form.types} onChange={update("types")} placeholder="Eléctrico, Planta..." />
+                  <div className="adm-form__grid">
+                    {fieldSchema.map((field) => {
+                      const libraryDef = PRODUCT_FIELD_LIBRARY.find(
+                        (item) => item.key === field.key
+                      );
+                      const value = getSchemaFieldValue(field);
+                      const isNumber = field.type === "number";
+                      const placeholder =
+                        libraryDef?.placeholder ||
+                        (field.type === "list"
+                          ? "Valor 1, Valor 2..."
+                          : field.unit
+                            ? `Ej. 10 ${field.unit}`
+                            : "Escribe un valor");
+                      return (
+                        <div className="adm-field" key={field.key}>
+                          <label className="adm-label">
+                            {field.label}
+                            {field.unit ? ` (${field.unit})` : ""}
+                          </label>
+                          <input
+                            className="adm-input"
+                            type={isNumber ? "number" : "text"}
+                            min={
+                              isNumber
+                                ? field.key === "weight_grams"
+                                  ? 0
+                                  : 1
+                                : undefined
+                            }
+                            step={
+                              isNumber
+                                ? isLibraryField(field.key)
+                                  ? 1
+                                  : "any"
+                                : undefined
+                            }
+                            value={value}
+                            onChange={(event) =>
+                              updateSchemaField(field, event.target.value)
+                            }
+                            placeholder={placeholder}
+                          />
+                          {field.type === "list" && (
+                            <span className="adm-table__meta">
+                              Separa los valores con coma.
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              )}
-
-              {kind === "bag" && (
-                <>
-                  <div className="adm-form__row">
-                    <div className="adm-field">
-                      <label className="adm-label">Material</label>
-                      <input className="adm-input" value={form.material} onChange={update("material")} placeholder="Lona, poliéster..." />
-                    </div>
-                    <div className="adm-field">
-                      <label className="adm-label">Color</label>
-                      <input className="adm-input" value={form.color} onChange={update("color")} placeholder="Negro, lila..." />
-                    </div>
-                  </div>
-                  <div className="adm-form__row">
-                    <div className="adm-field">
-                      <label className="adm-label">Medidas</label>
-                      <input className="adm-input" value={form.dimensions} onChange={update("dimensions")} placeholder="30 x 20 x 10 cm" />
-                    </div>
-                    <div className="adm-field">
-                      <label className="adm-label">Peso (g)</label>
-                      <input className="adm-input" type="number" min="0" value={form.weight_grams} onChange={update("weight_grams")} />
-                    </div>
-                  </div>
-                </>
+              ) : (
+                <p className="adm-table__meta">
+                  Esta categoría no pide datos adicionales. Puedes configurarlos en Categorías.
+                </p>
               )}
             </div>
           </div>

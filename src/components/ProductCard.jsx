@@ -10,13 +10,26 @@ import {
 import HpBar from "./store/HpBar";
 import PixelIcon from "./ui/PixelIcon";
 import BsPrice, { RefTag } from "./PriceBs";
+import { getCategoryFields } from "../lib/categoryFields";
 
 export default function ProductCard({ product, priority = false }) {
   const { addToCart } = useCart();
   const soldOut = Number(product.stock) <= 0;
   const lastOne = Number(product.stock) === 1;
   const image = getMainImage(product);
-  const isPlush = product.category?.kind === "plush";
+  const categoryFields = getCategoryFields(product.category);
+  const hasTypesField = categoryFields.some((field) => field.key === "types");
+  const hasMeasurementsField = categoryFields.some((field) =>
+    ["dimensions", "weight_grams"].includes(field.key)
+  );
+  const secondaryMeta =
+    hasTypesField && (product.types || []).length > 0
+      ? formatTypes(product.types)
+      : hasMeasurementsField
+        ? [product.dimensions, formatWeight(product.weight_grams)]
+            .filter(Boolean)
+            .join(" · ") || product.category?.name || "Producto"
+        : product.category?.name || "Producto";
 
   const handleAdd = (event) => {
     event.preventDefault();
@@ -66,13 +79,7 @@ export default function ProductCard({ product, priority = false }) {
         <div className="arc-product-card__dex">{formatProductMeta(product)}</div>
         <div className="arc-product-card__name">{product.name}</div>
         <div className="arc-product-card__meta">
-          <span>
-            {isPlush
-              ? formatTypes(product.types)
-              : [product.dimensions, formatWeight(product.weight_grams)]
-                  .filter(Boolean)
-                  .join(" · ") || product.category?.name || "Producto"}
-          </span>
+          <span>{secondaryMeta}</span>
           <HpBar stock={product.stock} />
         </div>
         <div className="arc-product-card__price">

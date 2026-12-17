@@ -16,6 +16,7 @@ export const PRODUCT_FIELDS = [
   "color",
   "dimensions",
   "weight_grams",
+  "attributes",
   "featured",
   "active",
   "low_stock_threshold",
@@ -23,7 +24,7 @@ export const PRODUCT_FIELDS = [
   "main_image_index",
   "model_3d_url",
   "created_at",
-  "categories(name,slug,kind,active)",
+  "categories(name,slug,kind,active,field_schema)",
 ].join(",");
 
 function normalizeProduct(product) {

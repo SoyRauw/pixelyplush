@@ -18,8 +18,13 @@ import {
   formatProductMeta,
   formatSize,
   formatTypes,
-  formatWeight,
 } from "../lib/format";
+import {
+  formatFieldValue,
+  getCategoryFields,
+  getProductFieldValue,
+  hasFieldValue,
+} from "../lib/categoryFields";
 
 export default function ProductPage() {
   const { slug } = useParams();
@@ -60,12 +65,30 @@ export default function ProductPage() {
   }, [slug]);
 
   const images = useMemo(() => (product ? getAllImages(product) : []), [product]);
+  const categoryFields = useMemo(
+    () => (product ? getCategoryFields(product.category) : []),
+    [product]
+  );
   const image = images[currentIndex] || getMainImage(product);
   const soldOut = Number(product?.stock) <= 0;
   const has3d = Boolean(product?.model_3d_url);
-  const isPlush = product?.category?.kind === "plush";
+  const hasCategoryField = (key) => categoryFields.some((field) => field.key === key);
+  const hasSize = hasCategoryField("size_cm") && Boolean(product?.size_cm);
+  const headingBits = [];
+  if (hasCategoryField("pokedex_number") && product?.pokedex_number) {
+    headingBits.push(formatPokedex(product.pokedex_number));
+  }
+  if (hasCategoryField("types") && (product?.types || []).length > 0) {
+    headingBits.push(formatTypes(product.types));
+  }
+  const headingMeta = headingBits.length > 0 ? headingBits.join(" · ") : formatProductMeta(product);
+  const detailFields = categoryFields.filter(
+    (field) =>
+      !["pokedex_number", "types", "size_cm"].includes(field.key) &&
+      hasFieldValue(getProductFieldValue(product, field))
+  );
   const productTitle = `${product?.name || ""}${
-    isPlush && product?.size_cm ? ` ${product.size_cm}cm` : ""
+    hasSize ? ` ${product.size_cm}cm` : ""
   }`;
   const pageTitle = product?.seo_title || `${productTitle} | Pixel & Plush`;
   const pageDescription =
@@ -76,7 +99,7 @@ export default function ProductPage() {
   const whatsappUrl = buildWhatsAppUrl(
     settings.whatsapp,
     `¡Hola Pixel & Plush! Quiero información sobre ${product?.name || "un producto"} ${
-      product?.category?.kind === "plush" && product?.size_cm ? `${product.size_cm}cm` : ""
+      hasSize ? `${product.size_cm}cm` : ""
     } (${formatMoney(product?.price)} REF).`
   );
 
@@ -219,14 +242,10 @@ export default function ProductPage() {
             </div>
 
             <div className="arc-product-info">
-              <div className="arc-product-info__dex">
-                {isPlush
-                  ? `${formatPokedex(product.pokedex_number)} · ${formatTypes(product.types)}`
-                  : formatProductMeta(product)}
-              </div>
+              <div className="arc-product-info__dex">{headingMeta}</div>
               <h1 className="arc-product-info__name">{product.name}</h1>
               <div className="arc-product-info__types">
-                {isPlush && product.size_cm && (
+                {hasSize && (
                   <span className="arc-badge">{formatSize(product.size_cm)}</span>
                 )}
                 {product.category && <span className="arc-badge">{product.category.name}</span>}
@@ -295,15 +314,17 @@ export default function ProductPage() {
               </div>
 
               <div className="arc-accordion">
-                {!isPlush && (
+                {detailFields.length > 0 && (
                   <details className="arc-accordion__item">
                     <summary className="arc-accordion__trigger">Detalles del producto</summary>
                     <div className="arc-accordion__content">
                       <div className="arc-detail-list">
-                        {product.material && <span><strong>Material:</strong> {product.material}</span>}
-                        {product.color && <span><strong>Color:</strong> {product.color}</span>}
-                        {product.dimensions && <span><strong>Medidas:</strong> {product.dimensions}</span>}
-                        {product.weight_grams ? <span><strong>Peso:</strong> {formatWeight(product.weight_grams)}</span> : null}
+                        {detailFields.map((field) => (
+                          <span key={field.key}>
+                            <strong>{field.label}:</strong>{" "}
+                            {formatFieldValue(field, getProductFieldValue(product, field))}
+                          </span>
+                        ))}
                         {product.sku && <span><strong>SKU:</strong> {product.sku}</span>}
                       </div>
                     </div>

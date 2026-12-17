@@ -3,6 +3,13 @@ import { Edit2, FolderTree, Plus, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { CATEGORY_KINDS, categoryKindLabel, fetchCategories, slugify, suggestSkuPrefix } from "../lib/categories";
 import { compressImage } from "../lib/images";
+import CategoryFieldBuilder from "./CategoryFieldBuilder";
+import {
+  fieldsForKind,
+  getCategoryFields,
+  normalizeFieldSchemaForSave,
+  validateFieldSchema,
+} from "../lib/categoryFields";
 
 const EMPTY = {
   name: "",
@@ -13,6 +20,15 @@ const EMPTY = {
   sort_order: 0,
   active: true,
   sku_prefix: "PEL",
+  field_schema: [],
+};
+
+const summarizeFields = (category) => {
+  const fields = getCategoryFields(category);
+  if (fields.length === 0) return "Sin datos extra";
+  const labels = fields.map((field) => field.label);
+  if (labels.length <= 3) return labels.join(" · ");
+  return `${labels.slice(0, 3).join(" · ")} +${labels.length - 3}`;
 };
 
 export default function Categories() {
@@ -62,7 +78,12 @@ export default function Categories() {
 
   const openNew = () => {
     setEditingId(null);
-    setForm({ ...EMPTY, sort_order: categories.length + 1, sku_prefix: suggestSkuPrefix("", "plush") });
+    setForm({
+      ...EMPTY,
+      sort_order: categories.length + 1,
+      sku_prefix: suggestSkuPrefix("", "plush"),
+      field_schema: fieldsForKind("plush"),
+    });
     setError("");
     setMessage("");
     setDrawer(true);
@@ -79,6 +100,7 @@ export default function Categories() {
       sort_order: category.sort_order ?? 0,
       active: category.active !== false,
       sku_prefix: category.sku_prefix || suggestSkuPrefix(category.name, category.kind),
+      field_schema: getCategoryFields(category),
     });
     setError("");
     setMessage("");
@@ -101,6 +123,14 @@ export default function Categories() {
             field === "kind" ? value : next.kind
           );
         }
+      }
+      if (field === "kind" && value !== prev.kind) {
+        const previousPreset = fieldsForKind(prev.kind).map((item) => item.key);
+        const currentKeys = (prev.field_schema || []).map((item) => item.key);
+        const stillPreset =
+          currentKeys.length === previousPreset.length &&
+          previousPreset.every((key) => currentKeys.includes(key));
+        if (stillPreset) next.field_schema = fieldsForKind(value);
       }
       return next;
     });
@@ -142,6 +172,11 @@ export default function Categories() {
       setError("El prefijo SKU debe tener entre 2 y 6 letras o números.");
       return;
     }
+    const fieldError = validateFieldSchema(form.field_schema || []);
+    if (fieldError) {
+      setError(fieldError);
+      return;
+    }
     setSaving(true);
     const payload = {
       name: form.name.trim(),
@@ -152,6 +187,7 @@ export default function Categories() {
       sort_order: Number(form.sort_order) || 0,
       active: Boolean(form.active),
       sku_prefix: prefix,
+      field_schema: normalizeFieldSchemaForSave(form.field_schema || []),
     };
     const query = editingId
       ? supabase.from("categories").update(payload).eq("id", editingId)
@@ -192,7 +228,7 @@ export default function Categories() {
       <div className="adm-page-head">
         <div>
           <h1>Categorías</h1>
-          <p>Organiza peluches, bolsos y coleccionables. El tipo controla los campos del producto.</p>
+          <p>Organiza peluches, bolsos y coleccionables. Cada categoría define los datos que se piden al crear un producto.</p>
         </div>
         <button type="button" className="adm-btn" onClick={openNew}>
           <Plus size={14} /> Nueva categoría
@@ -243,7 +279,12 @@ export default function Categories() {
                         </div>
                       </div>
                     </td>
-                    <td><span className="adm-badge adm-badge--purple">{categoryKindLabel(category.kind)}</span></td>
+                    <td>
+                      <span className="adm-badge adm-badge--purple">{categoryKindLabel(category.kind)}</span>
+                      <div className="adm-table__meta" style={{ marginTop: 4 }}>
+                        {summarizeFields(category)}
+                      </div>
+                    </td>
                     <td>
                       <span className="adm-table__meta">
                         {category.sku_prefix || "GEN"}-{String(category.next_sku_seq || 1).padStart(4, "0")}
@@ -351,6 +392,16 @@ export default function Categories() {
                       Visible en la tienda
                     </label>
                   </div>
+                </div>
+
+                <div className="adm-card">
+                  <CategoryFieldBuilder
+                    value={form.field_schema || []}
+                    kind={form.kind}
+                    onChange={(fields) =>
+                      setForm((prev) => ({ ...prev, field_schema: fields }))
+                    }
+                  />
                 </div>
 
                 <div className="adm-card">

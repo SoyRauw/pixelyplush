@@ -147,7 +147,7 @@ export default function CatalogFilters({
           </div>
 
           <div className="arc-filter-block">
-            <div className="arc-filter-block__title">Tamaño de peluche</div>
+            <div className="arc-filter-block__title">Tamaño</div>
             <div className="arc-filter-chips">
               {SIZE_FILTERS.map((size) => (
                 <button
@@ -161,7 +161,7 @@ export default function CatalogFilters({
                 </button>
               ))}
             </div>
-            <p className="arc-filter-hint">Aplica solo a peluches; los bolsos no tienen talla.</p>
+            <p className="arc-filter-hint">Aplica a productos con tamaño registrado.</p>
           </div>
 
           <div className="arc-filter-block">

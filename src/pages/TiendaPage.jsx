@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "../components/ProductCard";
 import { ProductGridSkeleton } from "../components/ui/Skeletons";
+import { productAttributesSearchText } from "../lib/categoryFields";
 import CatalogFilters, {
   countActiveFilters,
   filtersFromParams,
@@ -97,10 +98,12 @@ export default function TiendaPage() {
         product.description,
         product.sku,
         product.category?.name,
+        product.pokedex_number,
         product.material,
         product.color,
         product.dimensions,
         ...(product.types || []),
+        productAttributesSearchText(product),
       ]
         .filter(Boolean)
         .join(" ")
@@ -112,7 +115,6 @@ export default function TiendaPage() {
       }
 
       if (selectedSizes.length > 0) {
-        if (product.category?.kind !== "plush") return false;
         const size = Number(product.size_cm);
         if (!size) return false;
         const match = selectedSizes.some((group) => size >= group.min && size <= group.max);

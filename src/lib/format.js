@@ -1,4 +1,10 @@
 import { formatBs, formatRate } from "./rate.js";
+import {
+  formatFieldValue,
+  getCategoryFields,
+  getProductFieldValue,
+  hasFieldValue,
+} from "./categoryFields.js";
 
 export const formatMoney = (value) => {
   const amount = Number(value);
@@ -35,18 +41,36 @@ export const formatWeight = (grams) => {
 
 export const formatProductMeta = (product) => {
   if (!product) return "";
-  if (product.category?.kind === "plush") {
-    return [formatPokedex(product.pokedex_number), formatSize(product.size_cm)]
-      .filter((item) => item && item !== "—")
-      .join(" · ");
+  const schema = getCategoryFields(product.category);
+  const parts = [];
+  let hasIdentity = false;
+
+  for (const field of schema) {
+    if (!field.showInCard) continue;
+    const value = getProductFieldValue(product, field);
+    if (!hasFieldValue(value)) continue;
+
+    if (field.key === "pokedex_number") {
+      parts.push(formatPokedex(value));
+      hasIdentity = true;
+    } else if (field.key === "size_cm") {
+      parts.push(formatSize(value));
+      hasIdentity = true;
+    } else if (field.key === "types") {
+      parts.push(formatTypes(value));
+    } else if (field.key === "weight_grams") {
+      parts.push(formatWeight(value));
+    } else if (["material", "color", "dimensions"].includes(field.key)) {
+      parts.push(formatFieldValue(field, value));
+    } else {
+      const text = formatFieldValue(field, value);
+      if (text) parts.push(`${field.label}: ${text}`);
+    }
   }
-  return [
-    product.category?.name || "Producto",
-    product.material,
-    product.color,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+
+  if (!hasIdentity) parts.unshift(product.category?.name || "Producto");
+
+  return parts.filter(Boolean).join(" · ");
 };
 
 export const stockSegments = (stock) => {

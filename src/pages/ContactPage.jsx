@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { useSettings } from "../context/SettingsContext";
 import { buildWhatsAppUrl } from "../lib/format";
+import { STORE_LOCATION } from "../lib/seo";
+import Seo from "../components/Seo";
 
 export default function ContactPage() {
   const { settings } = useSettings();
@@ -23,14 +24,11 @@ export default function ContactPage() {
 
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>Contacto | Pixel &amp; Plush</title>
-        <meta
-          name="description"
-          content="Escríbenos por WhatsApp o Instagram. Atención directa para tu pedido de peluches, bolsos y coleccionables."
-        />
-        <link rel="canonical" href="https://pixelyplush.web.app/contacto" />
-      </Helmet>
+      <Seo
+        title="Contacto y ubicación | Pixel & Plush"
+        description="Escríbenos por WhatsApp o Instagram. Visítanos en Elite Store Mens, C.C. Lago Mall, piso 1, Maracaibo. Delivery y envíos a toda Venezuela."
+        path="/contacto"
+      />
 
       <main className="arc-main">
         <div className="arc-container arc-page">
@@ -63,9 +61,12 @@ export default function ContactPage() {
                 </a>
               </div>
               <div style={{ marginTop: 22 }}>
+                <p>
+                  <strong>Ubicación:</strong> {STORE_LOCATION.display}.
+                </p>
                 {settings.hours && <p><strong>Horario:</strong> {settings.hours}</p>}
                 {settings.email && <p><strong>Correo:</strong> {settings.email}</p>}
-                <p><strong>Atención:</strong> online, coordinamos entregas por WhatsApp.</p>
+                <p><strong>Atención:</strong> online, delivery en Maracaibo y envíos nacionales.</p>
               </div>
             </div>
 

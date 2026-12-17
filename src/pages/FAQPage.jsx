@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { useSettings } from "../context/SettingsContext";
 import { buildWhatsAppUrl } from "../lib/format";
+import { buildBreadcrumbJsonLd } from "../lib/seo";
+import Seo from "../components/Seo";
 
 const QUESTIONS = [
   {
@@ -41,16 +42,35 @@ export default function FAQPage() {
     "¡Hola Pixel & Plush! Tengo una pregunta."
   );
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        mainEntity: QUESTIONS.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumbJsonLd([
+        { name: "Inicio", path: "/" },
+        { name: "Preguntas frecuentes", path: "/faq" },
+      ]),
+    ],
+  };
+
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>Preguntas frecuentes | Pixel &amp; Plush</title>
-        <meta
-          name="description"
-          content="Respuestas sobre pedidos, envíos, pagos, 3D/AR, cambios y devoluciones en Pixel & Plush."
-        />
-        <link rel="canonical" href="https://pixelyplush.web.app/faq" />
-      </Helmet>
+      <Seo
+        title="Preguntas frecuentes | Pixel & Plush"
+        description="Respuestas sobre pedidos, envíos, pagos, 3D/AR, cambios y devoluciones en Pixel & Plush."
+        path="/faq"
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
 
       <main className="arc-main">
         <div className="arc-container arc-page">

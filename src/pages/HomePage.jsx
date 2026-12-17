@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { Helmet } from "react-helmet-async";
 import Carousel from "../components/Carousel";
 import HomeHero from "../components/store/HomeHero";
 import HomeStatusStrip from "../components/store/HomeStatusStrip";
 import HomeCategories from "../components/store/HomeCategories";
 import HomeSizes from "../components/store/HomeSizes";
 import HomeSpotlight from "../components/store/HomeSpotlight";
+import HomeGuides from "../components/store/HomeGuides";
 import HomeQuest from "../components/store/HomeQuest";
 import HomeNewsletter from "../components/store/HomeNewsletter";
 import { useSettings } from "../context/SettingsContext";
 import { useCategories } from "../context/CategoriesContext";
 import { fetchProducts } from "../lib/products";
 import { buildWhatsAppUrl } from "../lib/format";
+import Seo from "../components/Seo";
+import { SITE_URL, buildStoreJsonLd } from "../lib/seo";
 
 export default function HomePage() {
   const { settings } = useSettings();
@@ -60,48 +62,47 @@ export default function HomePage() {
     "¡Hola Pixel & Plush! Quiero información sobre un producto."
   );
   const seo = settings.seo || {};
-  const seoTitle = seo.title || "Pixel & Plush | Peluches, bolsos y coleccionables";
+  const seoTitle = seo.title || "Peluches y bolsos geek en Venezuela | Pixel & Plush";
   const seoDescription =
     seo.description ||
-    "Peluches, bolsos y coleccionables para la comunidad geek y otaku. Modelos 3D/AR y envíos a toda Venezuela.";
+    "Peluches, bolsos y coleccionables geek en Maracaibo y con envíos a toda Venezuela. Stock real, fotos reales y atención por WhatsApp.";
+
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        name: "Pixel & Plush",
+        url: `${SITE_URL}/`,
+        logo: `${SITE_URL}/favicon.svg`,
+        sameAs: [`https://www.instagram.com/${settings.instagram || "pixelxplush"}/`],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        name: "Pixel & Plush",
+        url: `${SITE_URL}/`,
+        inLanguage: "es-VE",
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+      buildStoreJsonLd(settings),
+    ],
+  };
 
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>{seoTitle}</title>
-        <meta name="description" content={seoDescription} />
-        <link rel="canonical" href="https://pixelyplush.web.app/" />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://pixelyplush.web.app/" />
-        <meta property="og:title" content={seoTitle} />
-        <meta property="og:description" content={seoDescription} />
-        <meta property="og:image" content="https://pixelyplush.web.app/assets/pikachu.webp" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={seoTitle} />
-        <meta name="twitter:description" content={seoDescription} />
-        <meta name="twitter:image" content="https://pixelyplush.web.app/assets/pikachu.webp" />
-      </Helmet>
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        path="/"
+        imageAlt="Pixel & Plush"
+      >
+        <link rel="preload" as="image" href="/assets/pikachu.webp" />
+      </Seo>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@graph": [
-              {
-                "@type": "Organization",
-                name: "Pixel & Plush",
-                url: "https://pixelyplush.web.app/",
-                logo: "https://pixelyplush.web.app/favicon.svg",
-                sameAs: [`https://www.instagram.com/${settings.instagram || "pixelxplush"}/`],
-              },
-              {
-                "@type": "WebSite",
-                name: "Pixel & Plush",
-                url: "https://pixelyplush.web.app/",
-              },
-            ],
-          }),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
       />
 
       <main className="arc-main">
@@ -132,6 +133,7 @@ export default function HomePage() {
 
         <HomeSizes products={sizedProducts} loading={loading} />
         <HomeSpotlight product={spotlight} loading={loading} />
+        <HomeGuides />
         <HomeQuest whatsappUrl={whatsappUrl} />
         <HomeNewsletter />
       </main>

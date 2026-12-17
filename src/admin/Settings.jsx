@@ -246,10 +246,16 @@ export default function Settings() {
             <div className="adm-field">
               <label className="adm-label">Título</label>
               <input className="adm-input" value={form.seo_title} onChange={update("seo_title")} />
+              <span className="adm-table__meta">
+                {String(form.seo_title || "").length}/60 caracteres recomendados
+              </span>
             </div>
             <div className="adm-field">
               <label className="adm-label">Descripción</label>
               <textarea className="adm-textarea" value={form.seo_description} onChange={update("seo_description")} />
+              <span className="adm-table__meta">
+                {String(form.seo_description || "").length}/160 caracteres recomendados
+              </span>
             </div>
           </div>
         </div>

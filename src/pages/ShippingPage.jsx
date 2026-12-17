@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { useSettings } from "../context/SettingsContext";
 import { buildWhatsAppUrl } from "../lib/format";
+import { STORE_LOCATION } from "../lib/seo";
+import Seo from "../components/Seo";
 
 export default function ShippingPage() {
   const { settings } = useSettings();
@@ -14,14 +15,11 @@ export default function ShippingPage() {
 
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>Envíos y delivery | Pixel &amp; Plush</title>
-        <meta
-          name="description"
-          content="Envíos nacionales por MRW, Tealca, Zoom y Domesa, y delivery en Maracaibo. Coordinamos todo por WhatsApp."
-        />
-        <link rel="canonical" href="https://pixelyplush.web.app/envios" />
-      </Helmet>
+      <Seo
+        title="Envíos y delivery en Venezuela | Pixel & Plush"
+        description="Envíos nacionales por MRW, Tealca, Zoom y Domesa, delivery en Maracaibo y retiro en Elite Store Mens, C.C. Lago Mall, piso 1. Coordinamos todo por WhatsApp."
+        path="/envios"
+      />
 
       <main className="arc-main">
         <div className="arc-container arc-page">
@@ -63,6 +61,9 @@ export default function ShippingPage() {
                 <li>Coordinamos el costo según zona y distancia.</li>
                 <li>Entrega rápida con horario coordinado.</li>
                 <li>Pago al recibir o transferencia previa.</li>
+                <li>
+                  Retiro coordinado en {STORE_LOCATION.display}.
+                </li>
               </ul>
             </div>
           </div>

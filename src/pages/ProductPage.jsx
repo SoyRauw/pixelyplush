@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import Model3DViewer from "../components/Model3DViewer";
 import ProductCard from "../components/ProductCard";
 import HpBar from "../components/store/HpBar";
@@ -25,6 +24,15 @@ import {
   getProductFieldValue,
   hasFieldValue,
 } from "../lib/categoryFields";
+import Seo from "../components/Seo";
+import {
+  SITE_URL,
+  absoluteUrl,
+  buildBreadcrumbJsonLd,
+  productSeoDescription,
+  productSeoTitle,
+} from "../lib/seo";
+import { toGaItems, trackEvent } from "../lib/analytics";
 
 export default function ProductPage() {
   const { slug } = useParams();
@@ -90,11 +98,17 @@ export default function ProductPage() {
   const productTitle = `${product?.name || ""}${
     hasSize ? ` ${product.size_cm}cm` : ""
   }`;
-  const pageTitle = product?.seo_title || `${productTitle} | Pixel & Plush`;
-  const pageDescription =
-    product?.seo_description ||
-    product?.description ||
-    `Compra ${productTitle} en Pixel & Plush.`;
+  const pageTitle = productSeoTitle(product);
+  const pageDescription = productSeoDescription(product);
+
+  useEffect(() => {
+    if (!product) return;
+    trackEvent("view_item", {
+      currency: "USD",
+      value: Number(product.price) || 0,
+      items: toGaItems([product]),
+    });
+  }, [product]);
 
   const whatsappUrl = buildWhatsAppUrl(
     settings.whatsapp,
@@ -125,6 +139,13 @@ export default function ProductPage() {
   if (error || !product) {
     return (
       <div className="arc-app">
+        <Seo
+          title="Producto no encontrado | Pixel & Plush"
+          description="El producto que buscas no está disponible o cambió de enlace."
+          path="/tienda"
+          noindex
+          canonical={false}
+        />
         <main className="arc-main arc-container arc-page">
           <div className="arc-empty">
             <div className="arc-empty__icon" aria-hidden="true">▣</div>
@@ -139,15 +160,57 @@ export default function ProductPage() {
     );
   }
 
-  const jsonLd = {
-    "@context": "https://schema.org",
+  const path = `/producto/${product.slug}`;
+  const canonicalUrl = absoluteUrl(path);
+  const breadcrumbs = [
+    { name: "Inicio", path: "/" },
+    { name: "Tienda", path: "/tienda" },
+    ...(product.category
+      ? [{ name: product.category.name, path: `/categoria/${product.category.slug}` }]
+      : []),
+    { name: product.name, path },
+  ];
+  const additionalProperties = categoryFields
+    .filter(
+      (field) =>
+        !["material", "color", "size_cm", "weight_grams"].includes(field.key)
+    )
+    .map((field) => {
+      const value = getProductFieldValue(product, field);
+      if (!hasFieldValue(value)) return null;
+      return {
+        "@type": "PropertyValue",
+        name: field.label,
+        value: formatFieldValue(field, value),
+      };
+    })
+    .filter(Boolean);
+
+  const productJsonLd = {
     "@type": "Product",
+    "@id": `${canonicalUrl}#product`,
     name: productTitle,
     description: pageDescription,
     image: images,
     sku: product.sku || product.slug,
     category: product.category?.name || "Coleccionables",
     brand: { "@type": "Brand", name: "Pixel & Plush" },
+    url: canonicalUrl,
+    ...(product.material ? { material: product.material } : {}),
+    ...(product.color ? { color: product.color } : {}),
+    ...(hasSize ? { size: `${product.size_cm} cm` } : {}),
+    ...(product.weight_grams
+      ? {
+          weight: {
+            "@type": "QuantitativeValue",
+            value: Number(product.weight_grams),
+            unitCode: "GRM",
+          },
+        }
+      : {}),
+    ...(additionalProperties.length
+      ? { additionalProperty: additionalProperties }
+      : {}),
     offers: {
       "@type": "Offer",
       priceCurrency: "USD",
@@ -155,29 +218,37 @@ export default function ProductPage() {
       availability: soldOut
         ? "https://schema.org/OutOfStock"
         : "https://schema.org/InStock",
-      url: `https://pixelyplush.web.app/producto/${product.slug}`,
+      itemCondition: "https://schema.org/NewCondition",
+      url: canonicalUrl,
+      seller: {
+        "@type": "Organization",
+        name: "Pixel & Plush",
+        url: `${SITE_URL}/`,
+      },
     },
+  };
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [productJsonLd, buildBreadcrumbJsonLd(breadcrumbs)],
   };
 
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>{pageTitle}</title>
-        <meta name="description" content={pageDescription} />
-        <link
-          rel="canonical"
-          href={`https://pixelyplush.web.app/producto/${product.slug}`}
-        />
-        <meta property="og:type" content="product" />
-        <meta property="og:title" content={pageTitle} />
-        <meta property="og:description" content={pageDescription} />
-        <meta property="og:image" content={image} />
-        <meta property="og:url" content={`https://pixelyplush.web.app/producto/${product.slug}`} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={pageTitle} />
-        <meta name="twitter:description" content={pageDescription} />
-        <meta name="twitter:image" content={image} />
-      </Helmet>
+      <Seo
+        title={pageTitle}
+        description={pageDescription}
+        path={path}
+        image={image}
+        imageAlt={`${product.name}${hasSize ? ` ${product.size_cm} cm` : ""} - Pixel & Plush`}
+        type="product"
+      >
+        <meta property="product:price:amount" content={Number(product.price).toFixed(2)} />
+        <meta property="product:price:currency" content="USD" />
+        <meta property="product:availability" content={soldOut ? "out of stock" : "in stock"} />
+        <meta property="product:retailer_item_id" content={product.sku || product.slug} />
+        {image ? <link rel="preload" as="image" href={image} /> : null}
+      </Seo>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -192,7 +263,7 @@ export default function ProductPage() {
             {product.category && (
               <>
                 <span>/</span>
-                <Link to={`/tienda?cat=${product.category.slug}`}>{product.category.name}</Link>
+                <Link to={`/categoria/${product.category.slug}`}>{product.category.name}</Link>
               </>
             )}
             <span>/</span>
@@ -213,8 +284,11 @@ export default function ProductPage() {
                 ) : (
                   <img
                     src={image}
-                    alt={product.name}
+                    alt={`${product.name}${hasSize ? ` ${product.size_cm} cm` : ""} - ${product.category?.name || "Pixel & Plush"}`}
                     className="arc-gallery__image"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                     onError={(event) => {
                       event.currentTarget.src = "/assets/placeholder.svg";
                     }}

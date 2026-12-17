@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { toGaItems, trackEvent } from "../lib/analytics";
 
 const CartContext = createContext();
 
@@ -34,6 +35,8 @@ export const CartProvider = ({ children }) => {
     if (!product?.id) return;
     const maxStock = Number(product.stock) || 0;
     if (maxStock <= 0) return;
+    const existingItem = cartItems.find((item) => item.id === product.id);
+    if (existingItem && existingItem.quantity >= maxStock) return;
 
     setCartItems((prev) => {
       const existing = prev.find((item) => item.id === product.id);
@@ -48,6 +51,11 @@ export const CartProvider = ({ children }) => {
       return [...prev, { ...product, quantity: 1 }];
     });
     setIsSidebarOpen(true);
+    trackEvent("add_to_cart", {
+      currency: "USD",
+      value: Number(product.price) || 0,
+      items: toGaItems([product]),
+    });
   };
 
   const removeFromCart = (id) => {

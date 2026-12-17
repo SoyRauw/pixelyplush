@@ -40,7 +40,7 @@ body {
   --arc-ink: #14091f;
   --arc-unit: 4px;
   --arc-font-display: 'Press Start 2P', monospace;
-  --arc-font-body: 'Pixelify Sans', 'Baloo 2', monospace;
+  --arc-font-body: 'Pixelify Sans', monospace;
   --arc-font-num: 'VT323', monospace;
   --arc-font-ui: 'DM Sans', system-ui, sans-serif;
   --arc-hud-height: 64px;
@@ -3827,5 +3827,205 @@ body {
 
   .arc-skel {
     animation: none;
+  }
+}
+
+/* ============================================================
+   FASE 12 — categorías, guías y lectura SEO
+   ============================================================ */
+.arc-category-head .arc-breadcrumbs {
+  margin-bottom: 16px;
+}
+
+.arc-category-head__image {
+  width: min(240px, 100%);
+  max-height: 180px;
+  margin: 20px auto 0;
+  object-fit: contain;
+  border: 3px solid var(--arc-line);
+  background: var(--arc-panel-2);
+  padding: 8px;
+}
+
+.arc-guides-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.arc-guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  background: var(--arc-panel);
+  border: 4px solid var(--arc-line);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.38);
+  transition: transform 140ms steps(2), border-color 140ms;
+}
+
+.arc-guide-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--arc-cyan);
+}
+
+.arc-guide-card .arc-eyebrow {
+  margin-bottom: 0;
+  font-size: 7px;
+}
+
+.arc-guide-card h2 {
+  font-family: var(--arc-font-ui);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--arc-lav-light);
+}
+
+.arc-guide-card p {
+  flex: 1;
+  color: var(--arc-muted);
+  font-family: var(--arc-font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.arc-guide-card .arc-link-arrow {
+  align-self: flex-start;
+}
+
+.arc-guide {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.arc-guide__head {
+  margin-bottom: 34px;
+}
+
+.arc-guide__head .arc-title {
+  margin-bottom: 14px;
+  font-family: var(--arc-font-ui);
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  text-shadow: none;
+  color: var(--arc-lav-light);
+}
+
+.arc-guide__head .arc-subtitle {
+  max-width: 720px;
+  margin-left: 0;
+  font-family: var(--arc-font-ui);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.arc-guide__body {
+  display: grid;
+  gap: 34px;
+}
+
+.arc-guide__section h2 {
+  margin-bottom: 12px;
+  font-family: var(--arc-font-ui);
+  font-size: clamp(21px, 2.6vw, 28px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--arc-lav);
+}
+
+.arc-guide .arc-prose {
+  max-width: none;
+  margin: 0;
+}
+
+.arc-guide .arc-prose p,
+.arc-guide .arc-prose li {
+  font-family: var(--arc-font-ui);
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: #cdbde3;
+}
+
+.arc-guide .arc-prose p + p {
+  margin-top: 12px;
+}
+
+.arc-guide .arc-prose a {
+  color: var(--arc-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.arc-guide .arc-accordion__content {
+  font-family: var(--arc-font-ui);
+  font-size: 15.5px;
+}
+
+.arc-guide__cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px;
+  background: var(--arc-panel);
+  border: 4px solid var(--arc-cyan);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.38);
+}
+
+.arc-guide__cta h2 {
+  margin-bottom: 8px;
+  font-family: var(--arc-font-ui);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--arc-lav-light);
+}
+
+.arc-guide__cta p {
+  max-width: 520px;
+  color: var(--arc-muted);
+  font-family: var(--arc-font-ui);
+  font-size: 15px;
+}
+
+.arc-guide-related {
+  margin-top: 64px;
+  padding-top: 44px;
+  border-top: 2px solid var(--arc-line);
+}
+
+@media (max-width: 900px) {
+  .arc-guides-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .arc-guides-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .arc-guide__cta {
+    padding: 18px;
+  }
+
+  .arc-guide__cta .arc-btn-row {
+    width: 100%;
+  }
+
+  .arc-guide__cta .arc-btn {
+    flex: 1 1 100%;
+  }
+
+  .arc-guide .arc-prose p,
+  .arc-guide .arc-prose li {
+    font-size: 16px;
   }
 }

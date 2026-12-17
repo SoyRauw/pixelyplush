@@ -10,6 +10,11 @@ import {
   normalizeFieldSchemaForSave,
   validateFieldSchema,
 } from "../lib/categoryFields";
+import {
+  SITE_URL,
+  categorySeoDescription,
+  categorySeoTitle,
+} from "../lib/seo";
 
 const EMPTY = {
   name: "",
@@ -21,6 +26,8 @@ const EMPTY = {
   active: true,
   sku_prefix: "PEL",
   field_schema: [],
+  seo_title: "",
+  seo_description: "",
 };
 
 const summarizeFields = (category) => {
@@ -76,6 +83,16 @@ export default function Categories() {
     [categories]
   );
 
+  const previewSlug = form.slug || slugify(form.name) || "categoria";
+  const previewCategory = {
+    name: form.name || "Categoría",
+    seo_title: form.seo_title,
+    seo_description: form.seo_description,
+    description: form.description,
+  };
+  const previewTitle = categorySeoTitle(previewCategory);
+  const previewDescription = categorySeoDescription(previewCategory);
+
   const openNew = () => {
     setEditingId(null);
     setForm({
@@ -101,6 +118,8 @@ export default function Categories() {
       active: category.active !== false,
       sku_prefix: category.sku_prefix || suggestSkuPrefix(category.name, category.kind),
       field_schema: getCategoryFields(category),
+      seo_title: category.seo_title || "",
+      seo_description: category.seo_description || "",
     });
     setError("");
     setMessage("");
@@ -188,6 +207,8 @@ export default function Categories() {
       active: Boolean(form.active),
       sku_prefix: prefix,
       field_schema: normalizeFieldSchemaForSave(form.field_schema || []),
+      seo_title: String(form.seo_title || "").trim() || null,
+      seo_description: String(form.seo_description || "").trim() || null,
     };
     const query = editingId
       ? supabase.from("categories").update(payload).eq("id", editingId)
@@ -402,6 +423,43 @@ export default function Categories() {
                       setForm((prev) => ({ ...prev, field_schema: fields }))
                     }
                   />
+                </div>
+
+                <div className="adm-card">
+                  <div className="adm-card__title" style={{ marginBottom: 14 }}>SEO de la categoría</div>
+                  <div className="adm-form">
+                    <div className="adm-field">
+                      <label className="adm-label">Título SEO</label>
+                      <input
+                        className="adm-input"
+                        value={form.seo_title}
+                        onChange={update("seo_title")}
+                        placeholder="Peluches Pokémon y geek en Venezuela | Pixel & Plush"
+                      />
+                      <span className="adm-table__meta">
+                        {String(form.seo_title || "").length}/60 caracteres recomendados
+                      </span>
+                    </div>
+                    <div className="adm-field">
+                      <label className="adm-label">Descripción SEO</label>
+                      <textarea
+                        className="adm-textarea"
+                        value={form.seo_description}
+                        onChange={update("seo_description")}
+                        placeholder="Describe la categoría para Google y redes."
+                      />
+                      <span className="adm-table__meta">
+                        {String(form.seo_description || "").length}/160 caracteres recomendados
+                      </span>
+                    </div>
+                    <div className="adm-seo-preview">
+                      <span>{previewTitle}</span>
+                      <strong>{previewDescription}</strong>
+                      <small>
+                        {SITE_URL.replace(/^https?:\/\//, "")}/categoria/{previewSlug}
+                      </small>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="adm-card">

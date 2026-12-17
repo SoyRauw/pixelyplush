@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { useSettings } from "../context/SettingsContext";
+import Seo from "../components/Seo";
 
 const CONTENT = {
   privacy: {
@@ -19,6 +19,10 @@ const CONTENT = {
       {
         title: "Quién puede verlos",
         text: "Solo el equipo de Pixel & Plush que gestiona pedidos. No vendemos ni compartimos tus datos con terceros ajenos a la operación del pedido.",
+      },
+      {
+        title: "Medición y cookies",
+        text: "Usamos Google Analytics 4 para entender qué productos y páginas resultan más útiles y mejorar la tienda. Google Analytics utiliza cookies e identificadores de navegación; no le enviamos tu nombre, teléfono ni dirección. Puedes bloquear las cookies desde la configuración de tu navegador.",
       },
       {
         title: "Conservación y derechos",
@@ -92,11 +96,11 @@ export default function LegalPage({ type }) {
 
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>{content.title} | Pixel &amp; Plush</title>
-        <meta name="description" content={content.description} />
-        <link rel="canonical" href={`https://pixelyplush.web.app${content.path}`} />
-      </Helmet>
+      <Seo
+        title={`${content.title} | Pixel & Plush`}
+        description={content.description}
+        path={content.path}
+      />
 
       <main className="arc-main">
         <div className="arc-container arc-page">

@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { useCart } from "../context/CartContext";
 import { useSettings } from "../context/SettingsContext";
 import { useRate } from "../context/RateContext";
@@ -9,6 +8,8 @@ import { supabase } from "../lib/supabase";
 import { getMainImage } from "../lib/images";
 import { formatMoney, formatProductMeta, formatSize } from "../lib/format";
 import BsPrice, { RateNote, RefTag } from "../components/PriceBs";
+import Seo from "../components/Seo";
+import { toGaItems, trackEvent } from "../lib/analytics";
 
 export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
@@ -21,6 +22,7 @@ export default function CheckoutPage() {
       ? crypto.randomUUID()
       : `web-${Date.now()}`
   );
+  const beginCheckoutTracked = useRef(false);
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -37,6 +39,16 @@ export default function CheckoutPage() {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (beginCheckoutTracked.current || cartItems.length === 0) return;
+    beginCheckoutTracked.current = true;
+    trackEvent("begin_checkout", {
+      currency: "USD",
+      value: Number(cartTotal) || 0,
+      items: toGaItems(cartItems),
+    });
+  }, [cartItems, cartTotal]);
 
   const agencies = settings.shipping?.national?.agencies || ["MRW", "Tealca", "Zoom", "Domesa"];
   const payments = settings.payments?.length ? settings.payments : ["Pago Móvil", "Zelle", "Binance"];
@@ -142,10 +154,13 @@ export default function CheckoutPage() {
 
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>Finalizar pedido | Pixel &amp; Plush</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
+      <Seo
+        title="Finalizar pedido | Pixel & Plush"
+        description="Completa tu pedido en Pixel & Plush: datos de entrega, método de pago y confirmación por WhatsApp."
+        path="/checkout"
+        noindex
+        canonical={false}
+      />
 
       <main className="arc-main">
         <div className="arc-container arc-checkout">

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import "../styles/admin.css";
 import { supabase } from "../lib/supabase";
+import Seo from "../components/Seo";
 import AdminLogin from "../admin/AdminLogin";
 import AdminLayout from "../admin/AdminLayout";
 import Dashboard from "../admin/Dashboard";
@@ -190,10 +190,17 @@ export default function AdminPage() {
   if (!user) {
     return (
       <>
-        <Helmet>
-          <title>Admin | Pixel &amp; Plush</title>
-          <meta name="robots" content="noindex, nofollow" />
-        </Helmet>
+        <Seo
+          title="Admin | Pixel & Plush"
+          description="Panel de administración de Pixel & Plush."
+          noindex
+          canonical={false}
+        >
+          <link
+            href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;800&display=swap"
+            rel="stylesheet"
+          />
+        </Seo>
         <AdminLogin onLogin={handleLogin} initialError={loginError} />
       </>
     );
@@ -201,10 +208,17 @@ export default function AdminPage() {
 
   return (
     <>
-      <Helmet>
-        <title>Panel | Pixel &amp; Plush</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
+      <Seo
+        title="Panel | Pixel & Plush"
+        description="Panel de administración de Pixel & Plush."
+        noindex
+        canonical={false}
+      >
+        <link
+          href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </Seo>
       <AdminLayout
         activeTab={activeTab}
         onTab={setTab}

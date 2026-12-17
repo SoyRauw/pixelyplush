@@ -24,6 +24,7 @@ import {
   getCategoryFields,
   isLibraryField,
 } from "../lib/categoryFields";
+import { SITE_URL, productSeoDescription, productSeoTitle } from "../lib/seo";
 
 const EMPTY_FORM = {
   name: "",
@@ -122,6 +123,7 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
   const selectedCategory = categories.find((category) => category.id === form.category_id);
   const fieldSchema = getCategoryFields(selectedCategory);
   const hasSchemaField = (key) => fieldSchema.some((field) => field.key === key);
+  const seoPreviewProduct = { ...form, category: selectedCategory || null };
   const displaySku = currentId
     ? form.sku || "—"
     : selectedCategory
@@ -219,9 +221,12 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
   );
 
   const markDirty = () => {
-    dirtyRef.current = true;
     setDirty(true);
   };
+
+  useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
 
   const update = (field) => (event) => {
     const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
@@ -954,16 +959,25 @@ export default function ProductEditor({ productId, userId, categories = [], onCl
             <div className="adm-form">
               <div className="adm-field">
                 <label className="adm-label">Título SEO</label>
-                <input className="adm-input" value={form.seo_title} onChange={update("seo_title")} placeholder="Pikachu 25cm | Pixel & Plush" />
+                <input className="adm-input" value={form.seo_title} onChange={update("seo_title")} placeholder="Pikachu 25 cm | Pixel & Plush" />
+                <span className="adm-table__meta">
+                  {String(form.seo_title || "").length}/60 caracteres recomendados
+                </span>
               </div>
               <div className="adm-field">
                 <label className="adm-label">Descripción SEO</label>
                 <textarea className="adm-textarea" value={form.seo_description} onChange={update("seo_description")} placeholder="Descripción corta para Google y redes." />
+                <span className="adm-table__meta">
+                  {String(form.seo_description || "").length}/160 caracteres recomendados
+                </span>
               </div>
               <div className="adm-seo-preview">
-                <span>{form.seo_title || `${form.name || "Producto"} | Pixel & Plush`}</span>
-                <strong>{form.seo_description || form.description || "Vista previa del resultado en Google."}</strong>
-                <small>pixelyplush.web.app/producto/{form.slug || slugify(form.name) || "producto"}</small>
+                <span>{productSeoTitle(seoPreviewProduct)}</span>
+                <strong>{productSeoDescription(seoPreviewProduct)}</strong>
+                <small>
+                  {SITE_URL.replace(/^https?:\/\//, "")}/producto/
+                  {form.slug || slugify(form.name) || "producto"}
+                </small>
               </div>
             </div>
           </div>

@@ -21,8 +21,8 @@ const DEFAULT_SETTINGS = {
   },
   payments: ["Pago Móvil", "Zelle", "Binance", "Efectivo", "Transferencia"],
   seo: {
-    title: "Pixel & Plush | Peluches, bolsos y coleccionables",
-    description: "Peluches, bolsos y coleccionables para la comunidad geek y otaku. Envíos a toda Venezuela.",
+    title: "Peluches y bolsos geek en Venezuela | Pixel & Plush",
+    description: "Peluches, bolsos y coleccionables geek en Maracaibo y con envíos a toda Venezuela. Stock real, fotos reales y atención por WhatsApp.",
   },
   hero: {
     badge: "NUEVA COLECCIÓN 2026",

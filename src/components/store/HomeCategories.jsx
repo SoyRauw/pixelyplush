@@ -72,7 +72,7 @@ export default function HomeCategories({ products = [], loading = false }) {
             return count > 0 && !loading ? (
               <Link
                 key={category.id}
-                to={`/tienda?cat=${category.slug}`}
+                to={`/categoria/${category.slug}`}
                 className="arc-category-card"
               >
                 {content}

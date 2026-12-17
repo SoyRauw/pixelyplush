@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { useSettings } from "../context/SettingsContext";
+import Seo from "../components/Seo";
 
 export default function AboutPage() {
   const { settings } = useSettings();
@@ -8,14 +8,11 @@ export default function AboutPage() {
 
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>Nosotros | Pixel &amp; Plush</title>
-        <meta
-          name="description"
-          content="Conoce Pixel & Plush: una tienda de Maracaibo para la comunidad geek y otaku, con peluches, bolsos y coleccionables."
-        />
-        <link rel="canonical" href="https://pixelyplush.web.app/nosotros" />
-      </Helmet>
+      <Seo
+        title="Nosotros | Pixel & Plush"
+        description="Conoce Pixel & Plush: una tienda de Maracaibo para la comunidad geek y otaku, con peluches, bolsos y coleccionables."
+        path="/nosotros"
+      />
 
       <main className="arc-main">
         <div className="arc-container arc-page">

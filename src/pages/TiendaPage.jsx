@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "../components/ProductCard";
 import { ProductGridSkeleton } from "../components/ui/Skeletons";
@@ -14,6 +13,9 @@ import CatalogFilters, {
 import { useCategories } from "../context/CategoriesContext";
 import { fetchProducts } from "../lib/products";
 import { RateNote } from "../components/PriceBs";
+import Seo from "../components/Seo";
+import { categorySeoDescription, categorySeoTitle } from "../lib/seo";
+import { toGaItems, trackEvent } from "../lib/analytics";
 
 export default function TiendaPage() {
   const [products, setProducts] = useState([]);
@@ -64,6 +66,14 @@ export default function TiendaPage() {
     if (draft.has3d) next.set("has3d", "1");
     if (draft.sort && draft.sort !== "featured") next.set("sort", draft.sort);
     setParams(next);
+    trackEvent("filter_apply", {
+      category: draft.cat?.join(",") || null,
+      size: draft.size || [],
+      min: draft.min || null,
+      max: draft.max || null,
+      has_3d: Boolean(draft.has3d),
+      sort: draft.sort || "featured",
+    });
   };
 
   const removeFilter = (key, value) => {
@@ -148,25 +158,46 @@ export default function TiendaPage() {
   const activeFilters = countActiveFilters(filters, query);
   const categoryMap = new Map(categories.map((category) => [category.slug, category]));
 
+  const onlyCategoryFilter =
+    Boolean(selectedCategory) &&
+    !query &&
+    filters.size.length === 0 &&
+    filters.min === "" &&
+    filters.max === "" &&
+    !filters.has3d &&
+    filters.sort === "featured";
+  const canonicalPath = onlyCategoryFilter
+    ? `/categoria/${selectedCategory.slug}`
+    : "/tienda";
+  const noindex =
+    !onlyCategoryFilter &&
+    (activeFilters > 0 || Boolean(query) || filters.sort !== "featured");
+
+  const pageTitle = selectedCategory
+    ? categorySeoTitle(selectedCategory)
+    : "Peluches, bolsos y coleccionables geek | Pixel & Plush";
+  const pageDescription = selectedCategory
+    ? categorySeoDescription(selectedCategory)
+    : "Explora peluches, bolsos y coleccionables en Pixel & Plush. Stock real, modelos 3D/AR, precios de referencia en bolívares y envíos a toda Venezuela.";
+
+  useEffect(() => {
+    if (loading) return;
+    trackEvent("view_item_list", {
+      item_list_name: selectedCategory
+        ? `Tienda: ${selectedCategory.name}`
+        : "Catálogo",
+      items: toGaItems(filtered),
+    });
+  }, [loading, filtered, selectedCategory]);
+
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>{`${heading} | Pixel & Plush`}</title>
-        <meta
-          name="description"
-          content="Explora peluches, bolsos y coleccionables de Pixel & Plush: categorías, tamaños, modelos 3D/AR, precios de referencia y bolívares."
-        />
-        <link rel="canonical" href="https://pixelyplush.web.app/tienda" />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://pixelyplush.web.app/tienda" />
-        <meta property="og:title" content={`${heading} | Pixel & Plush`} />
-        <meta property="og:description" content="Peluches, bolsos y coleccionables con stock real, 3D/AR y envíos a toda Venezuela." />
-        <meta property="og:image" content="https://pixelyplush.web.app/assets/pikachu.webp" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`${heading} | Pixel & Plush`} />
-        <meta name="twitter:description" content="Peluches, bolsos y coleccionables con stock real, 3D/AR y envíos a toda Venezuela." />
-        <meta name="twitter:image" content="https://pixelyplush.web.app/assets/pikachu.webp" />
-      </Helmet>
+      <Seo
+        title={pageTitle}
+        description={pageDescription}
+        path={canonicalPath}
+        noindex={noindex}
+      />
 
       <main className="arc-main">
         <section className="arc-catalog-head">
@@ -186,7 +217,9 @@ export default function TiendaPage() {
               className="arc-catalog-search"
               onSubmit={(event) => {
                 event.preventDefault();
-                setParam("q", search.trim());
+                const term = search.trim();
+                setParam("q", term);
+                trackEvent("search", { search_term: term });
               }}
             >
               <Search size={16} aria-hidden="true" />

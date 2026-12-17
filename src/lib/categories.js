@@ -31,8 +31,8 @@ export const suggestSkuPrefix = (name = "", kind = "plush") => {
 
 export async function fetchCategories({ publicOnly = true } = {}) {
   const fields = publicOnly
-    ? "id, name, slug, kind, description, image_url, active, sort_order, field_schema"
-    : "id, name, slug, kind, description, image_url, active, sort_order, field_schema, sku_prefix, next_sku_seq";
+    ? "id, name, slug, kind, description, image_url, active, sort_order, field_schema, seo_title, seo_description"
+    : "id, name, slug, kind, description, image_url, active, sort_order, field_schema, seo_title, seo_description, sku_prefix, next_sku_seq";
   let query = supabase
     .from("categories")
     .select(fields)

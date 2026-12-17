@@ -1,13 +1,16 @@
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import Seo from "../components/Seo";
 
 export default function NotFoundPage() {
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>Pantalla no encontrada | Pixel &amp; Plush</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
+      <Seo
+        title="Pantalla no encontrada | Pixel & Plush"
+        description="La página que buscas no existe o cambió de enlace."
+        path="/"
+        noindex
+        canonical={false}
+      />
       <main className="arc-main">
         <div className="arc-container arc-page">
           <div className="arc-empty" style={{ marginTop: 48 }}>

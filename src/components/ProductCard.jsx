@@ -11,6 +11,7 @@ import HpBar from "./store/HpBar";
 import PixelIcon from "./ui/PixelIcon";
 import BsPrice, { RefTag } from "./PriceBs";
 import { getCategoryFields } from "../lib/categoryFields";
+import { toGaItems, trackEvent } from "../lib/analytics";
 
 export default function ProductCard({ product, priority = false }) {
   const { addToCart } = useCart();
@@ -43,6 +44,12 @@ export default function ProductCard({ product, priority = false }) {
         to={`/producto/${product.slug}`}
         className="arc-product-card__overlay"
         aria-label={`Ver ${product.name}`}
+        onClick={() =>
+          trackEvent("select_item", {
+            item_list_name: product.category?.name || "Catálogo",
+            items: toGaItems([product]),
+          })
+        }
       />
 
       <div className="arc-product-card__image-wrap">

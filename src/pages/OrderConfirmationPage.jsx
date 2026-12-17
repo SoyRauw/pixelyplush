@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { supabase } from "../lib/supabase";
 import { useSettings } from "../context/SettingsContext";
 import { RefTag } from "../components/PriceBs";
+import Seo from "../components/Seo";
+import { trackEvent } from "../lib/analytics";
 import { buildOrderMessage, buildWhatsAppUrl, formatDate, formatMoney } from "../lib/format";
 import { formatBs, formatRate } from "../lib/rate";
 
@@ -53,16 +54,45 @@ export default function OrderConfirmationPage() {
     };
   }, [code]);
 
+  useEffect(() => {
+    if (!order?.code) return;
+    const storageKey = `pp_purchase_${order.code}`;
+    try {
+      if (window.sessionStorage.getItem(storageKey)) return;
+      window.sessionStorage.setItem(storageKey, "1");
+    } catch {
+      // Si el navegador bloquea storage, se envía el evento igual.
+    }
+    trackEvent("purchase", {
+      transaction_id: order.code,
+      currency: "USD",
+      value: Number(order.total) || 0,
+      items: (order.items || []).map((item) => {
+        const quantity = Number(item.quantity) || 1;
+        return {
+          item_name: item.name,
+          quantity,
+          price:
+            Number(item.unit_price ?? 0) ||
+            (Number(item.line_total) || 0) / quantity,
+        };
+      }),
+    });
+  }, [order]);
+
   const whatsappUrl = order
     ? buildWhatsAppUrl(settings.whatsapp, buildOrderMessage(settings, order))
     : "#";
 
   return (
     <div className="arc-app">
-      <Helmet>
-        <title>Pedido {code} | Pixel &amp; Plush</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
+      <Seo
+        title={`Pedido ${code} | Pixel & Plush`}
+        description="Consulta el estado de tu pedido en Pixel & Plush y continúa la confirmación por WhatsApp."
+        path={`/pedido/${code}`}
+        noindex
+        canonical={false}
+      />
 
       <main className="arc-main">
         <div className="arc-container arc-confirm">

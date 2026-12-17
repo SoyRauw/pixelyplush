@@ -8,6 +8,12 @@ const DIST = path.join(ROOT, "dist");
 const SITE_URL = process.env.VITE_SITE_URL || "https://pixelyplush.web.app";
 const PREVIEW_PORT = 4173;
 const CONCURRENCY = 4;
+const GUIDE_SLUGS = [
+  "peluches-pokemon-venezuela",
+  "peluches-coleccion-maracaibo",
+  "bolsos-pokemon-uso-diario",
+  "regalos-geek-venezuela",
+];
 
 function readEnv(file) {
   const values = {};
@@ -42,7 +48,7 @@ async function fetchProducts() {
     return [];
   }
   const response = await fetch(
-    `${url}/rest/v1/plushies?select=slug,name&active=eq.true&order=name.asc`,
+    `${url}/rest/v1/plushies?select=slug,name,updated_at,category_id,images,main_image_index&active=eq.true&order=name.asc`,
     { headers: { apikey: key, Authorization: `Bearer ${key}` } }
   );
   if (!response.ok) {
@@ -53,11 +59,38 @@ async function fetchProducts() {
   return Array.isArray(rows) ? rows : [];
 }
 
-function buildSitemap(products) {
+async function fetchCategories() {
+  const env = readEnv(path.join(ROOT, ".env"));
+  const url = process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL;
+  const key = process.env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !key) {
+    console.warn("  Sin credenciales de Supabase: se omite el prerender de categorías.");
+    return [];
+  }
+  const response = await fetch(
+    `${url}/rest/v1/categories?select=id,slug,name,description,seo_title,seo_description,active,updated_at&active=eq.true&order=sort_order.asc`,
+    { headers: { apikey: key, Authorization: `Bearer ${key}` } }
+  );
+  if (!response.ok) {
+    console.warn("  No se pudieron leer categorías:", response.status);
+    return [];
+  }
+  const rows = await response.json();
+  return Array.isArray(rows) ? rows : [];
+}
+
+function toLastmod(value, fallback) {
+  if (!value) return fallback;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? fallback : date.toISOString().slice(0, 10);
+}
+
+function buildSitemap(products, categories) {
   const today = new Date().toISOString().slice(0, 10);
   const staticRoutes = [
     ["/", "1.0", "weekly"],
     ["/tienda", "0.9", "daily"],
+    ["/guias", "0.7", "weekly"],
     ["/envios", "0.6", "monthly"],
     ["/nosotros", "0.5", "monthly"],
     ["/contacto", "0.5", "monthly"],
@@ -69,22 +102,47 @@ function buildSitemap(products) {
   const urls = [
     ...staticRoutes.map(([route, priority, changefreq]) => ({
       loc: `${SITE_URL}${route}`,
+      lastmod: today,
       priority,
       changefreq,
     })),
-    ...products.map((product) => ({
-      loc: `${SITE_URL}/producto/${product.slug}`,
+    ...GUIDE_SLUGS.map((slug) => ({
+      loc: `${SITE_URL}/guias/${slug}`,
+      lastmod: today,
+      priority: "0.7",
+      changefreq: "monthly",
+    })),
+    ...categories.map((category) => ({
+      loc: `${SITE_URL}/categoria/${category.slug}`,
+      lastmod: toLastmod(category.updated_at, today),
       priority: "0.8",
       changefreq: "weekly",
     })),
+    ...products.map((product) => {
+      const images = Array.isArray(product.images) ? product.images : [];
+      const index = Number(product.main_image_index) || 0;
+      const rawImage = images[index] || images[0] || "";
+      const image = rawImage
+        ? rawImage.startsWith("http")
+          ? rawImage
+          : `${SITE_URL}${rawImage.startsWith("/") ? "" : "/"}${rawImage}`
+        : "";
+      return {
+        loc: `${SITE_URL}/producto/${product.slug}`,
+        lastmod: toLastmod(product.updated_at, today),
+        priority: "0.8",
+        changefreq: "weekly",
+        image,
+      };
+    }),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${urls.map((entry) => `  <url>
     <loc>${escapeXml(entry.loc)}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${entry.lastmod}</lastmod>
     <changefreq>${entry.changefreq}</changefreq>
-    <priority>${entry.priority}</priority>
+    <priority>${entry.priority}</priority>${entry.image ? `\n    <image:image>\n      <image:loc>${escapeXml(entry.image)}</image:loc>\n    </image:image>` : ""}
   </url>`).join("\n")}
 </urlset>
 `;
@@ -118,7 +176,24 @@ async function waitForPage(page, route) {
       { timeout: 15000 }
     ).catch(() => {});
   }
+  if (route.kind === "category") {
+    await page.waitForFunction(
+      (name) => {
+        const h1 = document.querySelector("h1");
+        return h1 && h1.textContent.toLowerCase().includes(name.toLowerCase());
+      },
+      route.categoryName,
+      { timeout: 15000 }
+    ).catch(() => {});
+  }
   await page.waitForTimeout(700);
+  await page.evaluate(() => {
+    document
+      .querySelectorAll(
+        'script[src*="googletagmanager"], script[src*="google-analytics"]'
+      )
+      .forEach((node) => node.remove());
+  });
   await page.addStyleTag({
     content: '#root [style*="opacity: 0"], #root [style*="opacity:0"] { opacity: 1 !important; }',
   });
@@ -135,13 +210,24 @@ async function main() {
     ? fs.readFileSync(spaPath, "utf8")
     : fs.readFileSync(shellPath, "utf8");
 
-  console.log("Leyendo productos activos...");
-  const products = await fetchProducts();
-  console.log(`  ${products.length} productos`);
+  console.log("Leyendo productos y categorías activas...");
+  const [products, categories] = await Promise.all([fetchProducts(), fetchCategories()]);
+  const categoriesWithProducts = categories.filter((category) =>
+    products.some((product) => product.category_id === category.id)
+  );
+  console.log(
+    `  ${products.length} productos, ${categories.length} categorías (${categoriesWithProducts.length} con productos)`
+  );
 
   const routes = [
     { path: "/", file: "index.html", kind: "home" },
     { path: "/tienda", file: "tienda.html", kind: "catalog" },
+    { path: "/guias", file: "guias.html", kind: "static" },
+    ...GUIDE_SLUGS.map((slug) => ({
+      path: `/guias/${slug}`,
+      file: `guias/${slug}.html`,
+      kind: "guide",
+    })),
     { path: "/envios", file: "envios.html", kind: "static" },
     { path: "/nosotros", file: "nosotros.html", kind: "static" },
     { path: "/contacto", file: "contacto.html", kind: "static" },
@@ -149,6 +235,12 @@ async function main() {
     { path: "/privacidad", file: "privacidad.html", kind: "static" },
     { path: "/terminos", file: "terminos.html", kind: "static" },
     { path: "/devoluciones", file: "devoluciones.html", kind: "static" },
+    ...categoriesWithProducts.map((category) => ({
+      path: `/categoria/${category.slug}`,
+      file: `categoria/${category.slug}.html`,
+      kind: "category",
+      categoryName: category.name,
+    })),
     ...products.map((product) => ({
       path: `/producto/${product.slug}`,
       file: `producto/${product.slug}.html`,
@@ -222,7 +314,7 @@ async function main() {
     // de las siguientes y duplique title/meta.
     results.forEach((result) => writeDist(result.file, result.html));
 
-    writeDist("sitemap.xml", buildSitemap(products));
+    writeDist("sitemap.xml", buildSitemap(products, categoriesWithProducts));
     writeDist(
       "robots.txt",
       `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /checkout\nDisallow: /pedido/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`
@@ -233,7 +325,7 @@ async function main() {
         ? shellHtml
         : shellHtml.replace(
             "</head>",
-            '  <meta name="robots" content="noindex, nofollow" />\n  </head>'
+            '  <meta name="robots" content="noindex, nofollow" data-pp-seo="true" />\n  </head>'
           )
     );
 
@@ -242,7 +334,7 @@ async function main() {
     }
 
     console.log(`\nListo: ${completed - failures.length} páginas OK, ${failures.length} con error.`);
-    console.log(`Sitemap: ${products.length + 9} URLs`);
+    console.log(`Sitemap: ${routes.length} URLs`);
     if (failures.length > 0) {
       console.log("Productos sin prerender (se servirán como SPA):");
       failures.slice(0, 10).forEach((failure) => console.log(`  - ${failure.route}: ${failure.error}`));

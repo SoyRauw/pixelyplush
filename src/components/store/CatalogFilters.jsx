@@ -58,6 +58,7 @@ export default function CatalogFilters({
   products = [],
   value,
   onApply,
+  hideCategories = false,
 }) {
   const [draft, setDraft] = useState(EMPTY);
   const prices = useMemo(() => {
@@ -129,22 +130,24 @@ export default function CatalogFilters({
         </div>
 
         <div className="arc-filter-drawer__body">
-          <div className="arc-filter-block">
-            <div className="arc-filter-block__title">Categorías</div>
-            <div className="arc-filter-chips">
-              {categories.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  className={`arc-chip${draft.cat.includes(category.slug) ? " is-active" : ""}`}
-                  onClick={() => toggle("cat", category.slug)}
-                  data-sound="filter"
-                >
-                  {category.name}
-                </button>
-              ))}
+          {!hideCategories && (
+            <div className="arc-filter-block">
+              <div className="arc-filter-block__title">Categorías</div>
+              <div className="arc-filter-chips">
+                {categories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={`arc-chip${draft.cat.includes(category.slug) ? " is-active" : ""}`}
+                    onClick={() => toggle("cat", category.slug)}
+                    data-sound="filter"
+                  >
+                    {category.name}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="arc-filter-block">
             <div className="arc-filter-block__title">Tamaño</div>
